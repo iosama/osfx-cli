@@ -1,0 +1,15 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: { label: "`osfx --version`", placeholder: "0.5.1-preview" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "The command or code, what you expected, what you got (full error text)." }
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes: { label: "OS and `dotnet --version`" }

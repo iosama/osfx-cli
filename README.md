@@ -1,0 +1,121 @@
+<div align="center">
+
+# Osfx
+
+**API-first web apps on .NET 11, with the boring parts already done.**
+
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) ![Status](https://img.shields.io/badge/status-pre--release-orange.svg)
+
+</div>
+
+Osfx is a thin layer over ASP.NET Core, EF Core and Aspire. It gives you one way to write an endpoint, sign people in, return errors and test it. The mistakes that usually reach production, like reading another user's data or returning a password hash, fail the build instead. Everything underneath stays available.
+
+## An endpoint
+
+```csharp
+[Endpoint("GET", "/notes/{id:guid}")]
+[Access(Access.Authenticated)]
+public static class ShowNote
+{
+    public sealed record Response(Guid Id, string Title, DateTime CreatedAt);
+
+    public static async Task<Results<Ok<Response>, NotFound>> Handle(Guid id, AppDb db, ClaimsPrincipal user, CancellationToken ct) =>
+        await db.Notes.OwnedBy(user).Where(n => n.Id == id)       // leave OwnedBy out and it won't build
+            .Select(n => new Response(n.Id, n.Title, n.CreatedAt)).FirstOrDefaultAsync(ct) is { } note
+            ? TypedResults.Ok(note)
+            : TypedResults.NotFound();
+}
+```
+
+That class alone gives you the route, the sign-in check, the OpenAPI entry with every error code, and a typed URL, `Routes.ShowNote(note.Id)`.
+
+## Get started
+
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+
+**1. Install the `osfx` command.**
+
+macOS and Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/install.sh | bash
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/iosama/osfx-cli/main/install.ps1 | iex
+```
+
+On macOS and Linux the script prints the line that adds `osfx` to your PATH. Prefer a .NET tool? `dotnet tool install -g Osfx.Cli --prerelease`.
+
+**2. Create an app and check it.**
+
+```bash
+osfx new Shop
+cd Shop && git init && osfx check     # prints "osfx check: ok"
+dotnet dev-certs https --trust        # once per machine
+dotnet run --project src/Shop         # https://localhost:7080, SQLite, no Docker
+```
+
+Then follow [Getting started](docs/getting-started.md): register a user, call the API, add a feature.
+
+## Let your coding agent do it
+
+Works with Claude Code, Codex, Copilot, Cursor, OpenCode and other agents that read [Agent Skills](https://agentskills.io).
+
+**1. Install the skills** (once). They teach the agent how to install Osfx and how to write code in an Osfx app:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/scripts/install-skills.sh | bash
+```
+
+This puts two skills in `~/.agents/skills` and `~/.claude/skills`. Restart your agent afterwards. The script needs bash (on Windows, use Git Bash or WSL).
+
+**2. Paste this prompt** into your agent, in the folder where the app should go:
+
+```text
+Use the osfx-new skill to set up Osfx and create my first app.
+
+- If `osfx` isn't installed, install it as the skill says.
+- Ask me for the app name and which batteries I want (identity, cache, files, mail, messaging, webhooks, jobs, tenancy), then run `osfx new` with those options as arguments.
+- Run `osfx check` until it prints "osfx check: ok".
+- Then tell me how to run the app, and use the osfx skill for every change after that.
+```
+
+Every app that `osfx new` creates also carries the `osfx` skill and an `AGENTS.md`, so the agent already knows the rules there. [More on agents](docs/guide/agents.md).
+
+## What is included
+
+| | |
+|---|---|
+| Endpoints | One static class each; routes, validation, auth and typed URLs are generated. [Guide](docs/guide/endpoints.md) |
+| Sign-in | Passwords, two-factor, passkeys, email confirmation, social providers; or tokens from Keycloak, Entra ID or any OpenID Connect provider. [Guide](docs/guide/authentication.md) |
+| Authorization | Closed by default. Roles, policies, and per-user data that can't be read by mistake. [Guide](docs/guide/authorization.md) |
+| Errors and API contract | Outcomes as C# unions, every error a ProblemDetails with a stable `code`, an OpenAPI document that lists them all. [Guide](docs/guide/results-and-errors.md) |
+| Data | EF Core with Postgres (SQLite in tests), migrations, pagination, soft delete, UUIDv7 keys. [Guide](docs/guide/domain-and-data.md) |
+| Background work | Messages with a transactional outbox, scheduled jobs, sagas. [Messaging](docs/guide/messaging.md) · [Jobs](docs/guide/jobs.md) · [Workflows](docs/guide/workflows.md) |
+| Cache, files, mail | HybridCache, private file storage on disk or S3, SMTP. [Cache](docs/guide/caching.md) · [Files](docs/guide/files.md) · [Mail](docs/guide/mail.md) |
+| Multi-tenancy | Organisations, members, roles, invitations; every query kept to the current tenant, plus an operator console for whoever runs the service. [Tenancy](docs/guide/tenancy.md) · [Operator](docs/guide/operator.md) |
+| Webhooks and live events | Signed, retried deliveries; server-sent events to browsers. [Webhooks](docs/guide/webhooks.md) · [Broadcasting](docs/guide/broadcasting.md) |
+| Testing | The whole app in memory, sign in as anyone, move the clock. [Guide](docs/guide/testing.md) |
+| Aspire | Postgres, pgAdmin and Scalar wired in, with a project or file-based AppHost. [Guide](docs/guide/aspire.md) |
+| Web app | Optional React app next to the API with a typed client: `osfx new --frontend react`. [Guide](docs/guide/frontend.md) |
+| Guardrails | 28 rules; each is a build error that says its fix. [Reference](docs/reference/analyzers.md) |
+
+You choose what goes in: `osfx new --with cache,jobs --without identity`, or `osfx add mail` later. A modular monolith is `--structure modular-monolith`. [Batteries](docs/guide/modules.md) · [Structures](docs/guide/structures.md) · [CLI reference](docs/reference/cli.md)
+
+## Update
+
+```bash
+osfx update self        # the command itself (osfx update self --check only looks)
+osfx agent update       # in an app: the skill that matches the new version
+```
+
+## Trouble?
+
+- Something doesn't work: [Troubleshooting](docs/troubleshooting.md). A bug or a missing piece: [open an issue](https://github.com/iosama/osfx-cli/issues).
+
+## License
+
+[Apache-2.0](LICENSE). [Contributing](CONTRIBUTING.md) ([daily builds](CONTRIBUTING.md#daily-builds)) · [Third-party notices](THIRD-PARTY-NOTICES.md)

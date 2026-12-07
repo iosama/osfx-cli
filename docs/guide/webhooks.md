@@ -1,0 +1,139 @@
+# Webhooks
+
+Two directions, both following the [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) signing scheme, so your customers can verify with any library for it:
+
+- **Sending** to URLs your users register: signed, retried for a day, never sent for a request that failed.
+- **Receiving** from someone else (a payment provider, say): verify the signature and the time before you trust a byte.
+
+Sending needs [messaging](messaging.md) (it rides on the outbox) and the `Osfx.Webhooks` package.
+
+## Send
+
+```bash
+osfx add webhooks       # or: osfx new Shop --with webhooks. Adds messaging too, if missing
+```
+
+It adds `builder.AddOsfxWebhooks<AppDb>();` after messaging in `Program.cs`, `model.MapOsfxWebhooks()` in the `DbContext`, and the `Webhooks` migration. The table holds each endpoint's URL, event types and encrypted secret.
+
+**Let users register a URL.** Take their URL through `WebhookUrl.Problem` (https only, nothing inside your network) and create the endpoint; the secret is returned once, because the app keeps it only encrypted:
+
+```csharp
+if (WebhookUrl.Problem(input.Url, environment.IsDevelopment()) is { } problem)
+    return TypedResults.ValidationProblem(new() { ["url"] = [problem] });
+
+var (endpoint, secret) = await webhooks.CreateAsync(user.UserId(), input.Url, input.EventTypes, ct);
+return TypedResults.Created($"/me/webhooks/{endpoint.Id}", new Response(endpoint.Id, endpoint.Url, secret));
+```
+
+**Send an event** in the same transaction as the change that caused it:
+
+```csharp
+outbox.DbContext.Posts.Add(post);
+await outbox.SendWebhookAsync(post.OwnerId, "post.created", new { id = post.Id, title = post.Title }, ct: ct);
+await outbox.SaveChangesAndFlushMessagesAsync(ct);   // without this nothing is sent
+```
+
+Every endpoint of that owner that wants `post.created` (or `*`) gets a message. If the save fails, none is sent. The body is `{"type", "timestamp", "data"}`; keep it small (the spec suggests under 20 KB) and send ids, not the whole record.
+
+### What the receiver sees
+
+```
+POST /their/url
+webhook-id: msg_0193...            same on every retry: they should do the work once per id
+webhook-timestamp: 1767700000      fresh on every attempt
+webhook-signature: v1,K5oZfz...    HMAC-SHA256 of  id.timestamp.body  with their whsec_ secret
+```
+
+### When it fails
+
+| The receiver | Osfx |
+|---|---|
+| Answers 2xx | Done |
+| Answers anything else, redirects (3xx) included, times out (20 s) or can't be reached | Retries after 5 s, 5 min, 30 min, 2 h, 5 h, 10 h, 14 h, 20 h, 24 h, then moves it to the dead-letter table |
+| Answers `410 Gone` | Disables the endpoint (`DisabledAt`, with the reason); nothing more is sent |
+| Has failed every delivery for 5 days | Disables the endpoint the same way, and stops retrying that message |
+
+Deleting an endpoint stops its queued messages too. Delivery is at least once.
+
+### The delivery log and switching off
+
+Every attempt is kept, the latest 50 per endpoint: when, the status the receiver answered (or that it couldn't be reached), how long it took, and which try it was. Never the response body, and never the URL's path (it may hold a secret). Show it to the owner so they can see why events aren't arriving:
+
+```csharp
+await webhooks.ListAsync(ownerId, ct);                    // endpoints: failingSince, disabledAt, disabledReason (no secret)
+await webhooks.DeliveriesAsync(id, ownerId, 50, ct);      // null if it isn't theirs
+await webhooks.EnableAsync(id, ownerId, ct);              // after they fixed the receiver; missed events are not replayed
+```
+
+An endpoint that has failed every delivery for `Osfx:Webhooks:DisableAfterDays` (default 5; a message alone is retried for about 3) is switched off, so a dead receiver doesn't cost retries forever. To tell the owner, register an `IWebhookDisabledHandler`; it runs when the endpoint is disabled this way or by `410 Gone`:
+
+```csharp
+builder.Services.AddSingleton<IWebhookDisabledHandler, TellOwnerWebhookDisabled>();
+```
+
+Change the limits in code with `builder.AddOsfxWebhooks<AppDb>(o => { o.DisableAfter = TimeSpan.FromDays(2); o.KeepDeliveries = 100; })`. Messages that exhaust their retries still go to the dead-letter table (see [messaging](messaging.md)).
+
+### Your network stays closed
+
+A customer controls the URL, so it must not be able to aim your server at your database, your cloud's metadata address or an admin page. The delivery client:
+
+- connects only to public addresses, checked on the address it actually connects to (so DNS tricks fail), and
+- never follows redirects.
+
+`WebhookUrl.Problem` refuses such URLs when they are registered, with a message to show the user. In Development and Testing both checks relax so you can send to `localhost`; elsewhere `Osfx:Webhooks:AllowPrivateNetworks=true` is the only way to allow it, for example for services inside your own cluster.
+
+## Receive
+
+```csharp
+[Endpoint("POST", "/hooks/payments")]
+[Access(Access.Anyone)]      // the signature is the credential
+public static class PaymentHook
+{
+    public static async Task<Results<NoContent, UnauthorizedHttpResult>> Handle(HttpRequest request, IConfiguration config, ...)
+    {
+        if (await request.ReceiveAsync([config["Payments:WebhookSecret"]!]) is not { } hook)
+            return TypedResults.Unauthorized();
+
+        // hook.Id is the provider's message id; hook.Text the body, exactly as sent.
+        ...
+        return TypedResults.NoContent();
+    }
+}
+```
+
+`ReceiveAsync` returns `null` unless the signature is valid for one of your secrets, the timestamp is within 5 minutes (so a captured message can't be replayed later) and the body is under 256 KB. Pass several secrets while rotating: any may match.
+
+- **Verify the raw body.** Don't bind it to a model first; re-serialising changes the bytes and the signature fails. Parse `hook.Text` afterwards.
+- **Do the work once per `hook.Id`.** Providers retry, so the same message arrives again. Store the id with a unique index, in the same transaction as the work, and ignore a repeat.
+- **Answer quickly** with 2xx and do slow work from a [message handler](messaging.md).
+- Providers that don't follow this standard (Stripe, GitHub) sign differently: verify theirs with their own library or documentation.
+
+## For a tenant
+
+In a [tenant](tenancy.md#webhooks) app, use the tenant id as the owner: its webhooks are then the tenant's, not one user's.
+
+## Try it on your machine
+
+**Sending** needs nothing extra. In Development a webhook may go to `http://localhost:...`, so point a registered URL at any local receiver (a second app, or a small script that prints what it gets). Check the signature on it with `request.ReceiveAsync`, as a customer would.
+
+**Receiving from a real provider** (a payment service, a Git host) needs a public URL for your machine, which they can post to. Aspire has one for that: [Dev Tunnels](https://aspire.dev/integrations/devtools/dev-tunnels/), through the `Aspire.Hosting.DevTunnels` package (`aspire add devtunnels`). In the AppHost, after the line that declares the API:
+
+```csharp
+var tunnel = builder.AddDevTunnel("webhooks")
+    .WithReference(api, "https", allowAnonymous: true);   // the provider can't sign in to Microsoft
+```
+
+The tunnel's public address is in the dashboard (the *Show tunnel URLs* command). Give `https://<that address>/hooks/payments` to the provider, and set the secret it gives you in your app's configuration.
+
+Know what this does:
+
+- **Anonymous access is per port, not per route.** Everything the API serves on that port is reachable from the internet while the tunnel runs. Your sign-in, `[Access]` rules and rate limits still apply, but treat it as public: don't leave it running, don't use it with real data.
+- **The signature is what protects the webhook route.** Anyone who finds the URL can post to it; only a message signed with your secret and sent in the last 5 minutes gets through `ReceiveAsync`.
+- The tunnel needs the `devtunnel` command-line tool and a login (`devtunnel user login`). It is for development only: Aspire leaves it out when you publish.
+- Osfx has not been run through a tunnel yet. The snippet follows Aspire's documentation for version 17; if a name differs, trust the documentation.
+
+**Stripe** has its own tool for this: the Community Toolkit's `CommunityToolkit.Aspire.Hosting.Stripe` runs the Stripe CLI next to your app and forwards test events to it. Stripe signs with its own scheme, not Standard Webhooks, so verify its messages with Stripe's library, not `ReceiveAsync`.
+
+## Test
+
+`StandardWebhooks.Sign(secret, id, unixSeconds, body)` makes a valid signature for a request you send to your receiver; `TimeProvider` is injectable into `ReceiveAsync` to test the time window. To test delivery end to end, start a real server on a loopback port that verifies what it is sent.

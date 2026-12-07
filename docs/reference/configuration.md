@@ -1,0 +1,55 @@
+# Configuration
+
+Ordinary ASP.NET Core configuration: `appsettings.json`, or environment variables with `__` for `:` (`Osfx__Cors__Origins__0`).
+
+## Settings
+
+| Key | Default | What |
+|---|---|---|
+| `Osfx:Auth:Authority` | none | An OpenID Connect issuer URL. Setting it accepts bearer tokens |
+| `Osfx:Auth:Audience` | none | This API's name in those tokens. Required with `Authority` |
+| `Osfx:Auth:RoleClaim` | none | Where the provider puts roles, e.g. `realm_access.roles` |
+| `Osfx:Auth:AllowHttpAuthority` | `false` | Allows a provider without HTTPS. Local development only |
+| `Osfx:Identity:ChangeEmailUrl` | none | Your front end's page that finishes an [email change](../guide/authentication.md#change-email). Setting it adds the change-email endpoints |
+| `Osfx:Identity:ConfirmEmailUrl` | none | Your front end's confirmation page. Setting it requires [confirmed emails](../guide/authentication.md#email-confirmation) |
+| `Osfx:Identity:PasskeyDomain` | none | Turns on [passkeys](../guide/authentication.md#passkeys) for this domain |
+| `Osfx:Identity:CookieDomain` | none (the exact host) | The domain the sign-in cookie is sent to, so one sign-in covers `acme.example.com` and `www.example.com`. [Tenant subdomains](../guide/frontend.md#tenant-in-the-path-or-the-subdomain) |
+| `Osfx:Identity:Providers` | none | [Sign-in providers](../guide/authentication.md#sign-in-with-another-provider) by name, each with `Authority`, `ClientId`, `ClientSecret`, and `AllowHttpAuthority` for local development |
+| `Osfx:Cors:Origins` | empty | Exact origins allowed to call from a browser |
+| `Osfx:RateLimit:Enabled` | `true` | `OsfxTestApp` sets `false` |
+| `Osfx:RateLimit:PerMinute` | `300` | Per user, else per address |
+| `Osfx:RateLimit:SignInPerMinute` | `10` | Per address, for sign-in endpoints |
+| `Osfx:RateLimit:Shared` | `true` | Count across instances in Valkey when the app has a `cache` connection |
+| `Osfx:Jobs:Enabled` | `true` | Scheduled and recurring [jobs](../guide/jobs.md). `OsfxTestApp` sets `false` |
+| `Osfx:Seeding:Enabled` | `true` | [Seeders](../guide/testing.md#fake-data-and-seeders), which only ever run in Development |
+| `Osfx:Broadcasting:HeartbeatSeconds` | `20` | Quiet seconds before a [stream](../guide/broadcasting.md) sends a heartbeat |
+| `Osfx:Operator:SupportCookieDomain` | none | The domain the support-session cookie is sent to, so the tenants' app sees a session started in the [operator app](../guide/operator.md) |
+| `Osfx:Operator:Emails` | none | Who is an [operator](../guide/operator.md): a list of email addresses (or a comma-separated string) |
+| `Osfx:Tenancy:AcceptUrl` | none | Where an invited person accepts, with `{token}` in it. See [tenancy](../guide/tenancy.md) |
+| `Osfx:Webhooks:DisableAfterDays` | `5` | Days an endpoint may fail every delivery before [webhooks](../guide/webhooks.md#the-delivery-log-and-switching-off) switches it off |
+| `Osfx:Webhooks:AllowPrivateNetworks` | `true` in Development and Testing, else `false` | Lets [webhooks](../guide/webhooks.md) go to `http://` and private addresses |
+| `Osfx:Mail:From` | `no-reply@localhost` in development | The sender of [mail](../guide/mail.md). Required elsewhere |
+| `ConnectionStrings:clamav` | none | Address of a ClamAV daemon (`host:3310`); when set, files are [scanned](../guide/files.md#scan-for-viruses) |
+| `Osfx:Files:Path` | `.storage` | Folder for [local file storage](../guide/files.md). `ConnectionStrings:files` switches to S3 |
+
+## In code
+
+```csharp
+builder.AddOsfx(osfx =>
+{
+    osfx.CookieAuth = true;            // false for an API that only takes tokens
+    osfx.RequireAuthByDefault = true;  // endpoints without a rule require sign-in
+    osfx.RequireHttps = true;          // redirect, HSTS and Secure cookies
+});
+
+builder.AddOsfxIdentity<AppUser, AppDb>(identity =>
+{
+    identity.Registration = true;
+    identity.PasswordReset = true;
+    identity.ConfirmEmailUrl = null;   // overrides the setting above
+    identity.PasskeyDomain = null;     // overrides the setting above
+    identity.Identity = o => { };      // ASP.NET Core's IdentityOptions
+});
+```
+
+Cookie, token and CORS options can be changed with ASP.NET Core's usual `Configure<TOptions>`.

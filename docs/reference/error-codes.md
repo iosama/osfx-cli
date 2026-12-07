@@ -1,0 +1,42 @@
+# Error codes
+
+Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc9457) with a `code`. Branch on the code, never on the message. Codes are never renamed.
+
+| `code` | Status | When |
+|---|---|---|
+| `invalid` | 400 | Input failed validation; see `errors` by field |
+| `unauthenticated` | 401 | Sign in first |
+| `invalid_credentials` | 401 | Wrong email or password (or passkey) |
+| `email_not_confirmed` | 401 | Right password, but confirm the email first |
+| `two_factor_required` | 401 | Right password; send the two-factor code too |
+| `invalid_two_factor_code` | 401 | Wrong two-factor or recovery code |
+| `two_factor_already_enabled` | 409 | Turn two-factor off before setting it up again |
+| `passkey_limit_reached` | 409 | Remove a passkey first |
+| `last_sign_in_method` | 409 | Unlinking would leave no way to sign in |
+| `forbidden` | 403 | Signed in, but not allowed |
+| `cross_site_request` | 403 | A browser on another site tried to write |
+| `not_found` | 404 | No such thing, or not yours |
+| `method_not_allowed` | 405 | Wrong HTTP method |
+| `conflict` | 409 | A conflict without a more specific code |
+| `concurrency_conflict` | 409 | Someone else changed it first; reload and retry |
+| `unique_conflict` | 409 | Already exists |
+| `unsupported_media_type` | 415 | Send JSON |
+| `rate_limited` | 429 | Wait for `Retry-After` seconds |
+| `server_error` | 500 | A bug or outage; quote the `traceId` |
+| `unavailable` | 503 | A dependency is down |
+
+## After signing in with a provider
+
+These arrive as `?error=` on your `returnUrl`:
+
+| `error` | Meaning |
+|---|---|
+| `account_exists` | That email has an account. Sign in to it, then link the provider |
+| `email_not_verified` | The provider didn't vouch for the email |
+| `registration_closed` | Registration is off |
+| `already_linked` | That provider account belongs to another user |
+| `external_login_failed` | Cancelled, expired, or the account can't sign in |
+
+`[Idempotent]` endpoints add `idempotency_key_required` and `idempotency_key_invalid` (400), `idempotency_in_progress` and `idempotency_applied` (409) and `idempotency_key_reused` (422): see [safe retries](../guide/results-and-errors.md#safe-retries-idempotency-keys).
+
+Your own codes (from `Problem.Conflict("hold_expired", ...)` and so on) appear in the OpenAPI document per operation; see [Results and errors](../guide/results-and-errors.md).

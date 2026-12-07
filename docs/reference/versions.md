@@ -1,0 +1,31 @@
+# Versions
+
+Package versions are pinned centrally in `Directory.Packages.props`.
+
+| Component | Version | Note |
+|---|---|---|
+| .NET / C# | 11 / 15 | The only supported target |
+| Aspire | 17.0.1 | |
+| Aspire EF Core and Keycloak hosting | 17.0.1-preview.1.26602.2 | Previews only; change `AspireEfPreviewVersion` when stable ships |
+| FastIDs.TypeId | 1.2.1 (JSON 1.1.1) | Apache-2.0. Built for .NET 8; these two work on 11. Its EF package (1.0.0) does not, so `Osfx.Data` maps `TypeId` itself |
+| Kiota (tool 1.39.0, bundle 2.2.0) | | Only the generated-client test |
+| Aspire Valkey hosting and Redis client | 17.0.1 | |
+| StackExchange.Redis | 3.5.0 | Broadcasting's pub/sub |
+| HybridCache | 11.0.1 | |
+| AWSSDK.S3 | 4.1.4 | Apache-2.0 |
+| SeaweedFS (container) | 4.56 | The S3 server for local development and tests |
+| MailKit | 5.0.0 | MIT |
+| Mailpit (container) | v1.34.1 | The mail server for local development and tests |
+| Cronos | 0.13.0 | MIT |
+| Bogus | 35.6.5 | Factories (MIT). Added to an app by `osfx make:factory` |
+| Scalar.Aspire | 1.4.3 | The API reference in the AppHost |
+| ASP.NET Core Identity | 11.0.0 | |
+| EF Core, Npgsql provider | 11.0.0 | Npgsql pinned to the EF Core major |
+| OpenTelemetry | 1.21.0 | |
+| Roslyn | 5.12.0 | One version for analyzers, CLI, EF tools and Wolverine; no newer than the SDK's compiler |
+| System.CommandLine | 3.0.0 | Parses `osfx` commands |
+| Spectre.Console | 0.57.2 | Draws its menus and spinners |
+| Wolverine | 6.67.0 | MIT. No `net11.0` build; its `net10.0` build is used. 7.0 is a release candidate |
+| xUnit | 4.0.4 (`xunit.v3.mtp-off`) | The build that runs under `dotnet test` as before. Moving to Microsoft Testing Platform would change `--filter` syntax |
+
+Last checked against NuGet: 2026-12-06.

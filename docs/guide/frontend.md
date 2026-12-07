@@ -1,0 +1,102 @@
+# Web app (React)
+
+`osfx new Shop --frontend react` creates `web/` next to the API: [Vite+](https://viteplus.dev), React, TypeScript,
+[shadcn/ui](https://ui.shadcn.com) with Tailwind, TanStack Router and Query. It is optional; an API-only app stays the default.
+
+What you get:
+
+- **Sign in:** email and password, then the authenticator code (or a recovery code) when two-factor is on; a passkey; and a button for each provider the API lists (`Osfx:Identity:Providers`).
+- **Register**, and an **account** page: change password, two-factor (QR code, confirm, recovery codes, turn off) and passkeys (add, list, remove).
+- **Forgot and reset password**, when the app has the [mail battery](mail.md) (without it the API has no such endpoints).
+- A signed-in guard on routes, a typed API client, and Playwright tests in `web/e2e`.
+
+New apps with a web app set `Osfx:Identity:PasskeyDomain` to `localhost`; change it to your domain before you deploy.
+
+## For many organisations (B2B)
+
+`osfx new Shop --frontend react --with tenancy` (add `mail` to email the invitations) gives the same app the multi-tenant screens for [tenancy](tenancy.md). The kit follows the battery: no `tenancy`, none of this.
+
+- **Your organisations** (`/`): the ones you belong to with your role, a form to start one, and the invitations waiting for you.
+- **An organisation's pages** live under `/t/<slug>`: an overview, **Members** (everyone; managers change roles and remove people), and **Invitations** (managers only: invite by email, see and cancel open ones). The switcher in the sidebar moves between organisations. The slug is checked against your organisations before the page loads; a stranger's address goes home.
+- **Every call from those pages carries `X-Tenant: <slug>`**, so the API answers for that organisation only. Query keys include the slug, so one organisation's rows are never shown under another's.
+- **Role-gated navigation:** the sidebar shows only what your role may use. The roles and the manager role come from the API (`GET /tenants/roles`, from `options.Roles` and `options.ManagerRole`), so the app keeps no copy. It only hides things: the API refuses the rest.
+- **Invitations:** the email links to `/accept?token=...` (the AppHost sets `Osfx:Tenancy:AcceptUrl` to the gateway's address). Signed out, the person is sent to sign in or register and then back to the link. With the mail battery the app sends the email through `IMailer`; without it, the link is only logged by the API, as the [tenancy guide](tenancy.md) says.
+- **Tables** (`DataTable`, TanStack Table). Members and invitations come a page at a time from the API (`Paged<T>`: `?page=&pageSize=`, ten rows by default in the app); `DataTable` takes a `server` prop for that, and without it pages in the browser.
+
+### Tenant in the path or the subdomain
+
+By default the tenant is in the path: `/t/acme/members`. For `acme.example.com/members`, set two things in the AppHost, on the web app and the API:
+
+```csharp
+var web = builder.AddViteApp("web", "../../web").WithPnpm().WithEnvironment("VITE_TENANT_MODE", "subdomain");
+// on the API: one sign-in for every subdomain
+.WithEnvironment("Osfx__Identity__CookieDomain", "example.com")
+```
+
+The routes don't change: `tenantRewrite` in `src/tenant.ts` reads and writes addresses both ways; `/login`, `/account` and the other pages of the app itself are the same on every subdomain. Creating or switching organisation moves to the other host; an address that isn't yours goes to your organisations on the parent domain. `Osfx:Identity:CookieDomain` (or `CookieDomain` in `AddOsfxIdentity`) puts that domain on the sign-in cookie, so name a domain you control entirely: every subdomain can read the cookie. Production also needs a wildcard DNS record and certificate for `*.example.com`.
+
+To try it locally, use a parent that browsers resolve without setup: sign in at `https://app.localhost:<gateway port>` with the cookie domain `app.localhost` (browsers refuse a cookie for bare `localhost`), and organisations open at `acme.app.localhost`. `SUBDOMAINS=1 BASE_URL=https://app.localhost:<port> pnpm e2e tenants-subdomain` checks the whole flow.
+
+Your own tenant-owned pages go next to the overview: mark the entity `ITenanted` in the API (see [tenancy](tenancy.md#mark-what-belongs-to-a-tenant)), run `osfx client`, and call the generated functions; the header is already set.
+
+## One origin
+
+The AppHost adds the web app and an [Aspire YARP](https://aspire.dev/integrations/reverse-proxies/yarp.md) gateway.
+`/api` goes to the API (the prefix removed) and everything else to the web app, so the browser sees **one origin**:
+the API's cookies work with no CORS, and the cross-site check keeps protecting writes.
+
+- `aspire run`: the gateway sends the rest to the Vite dev server, hot reload included.
+- Published: `PublishWithStaticFiles(web)` builds the app and the gateway serves the files, with `index.html` for the app's own routes.
+- The gateway forwards headers, so `X-Tenant` reaches the API, and the browser's `Host`, so the API and dev server see the address the person typed.
+
+Under `aspire run` the gateway's address is the one to open (see the dashboard).
+
+## The typed client
+
+`web/openapi.json` is the API's own OpenAPI document. [Hey API](https://heyapi.dev) turns it into `web/src/api/gen`: types, one SDK function per operation (`authLogin`, `authMe`, ...), a fetch client and TanStack Query options. `web/src/api/error-codes.ts` adds the typed error codes below.
+
+```ts
+const { data, error, response } = await authLogin({ body: { email, password } });
+```
+
+`/api` and `X-Tenant` are set once, in `src/api/runtime.ts` and `src/api/client.ts`.
+
+```bash
+osfx client      # refresh openapi.json from the API, then regenerate the client
+```
+
+Run it first, and after you change an endpoint. A test (`ContractFile`) fails when `openapi.json` no longer matches the API,
+so the client can't go stale. Needs Node 22.18+ and pnpm.
+
+Every operation's error codes are typed. `ProblemFor<"AuthLogin">` has one member per code, so a `switch` that forgets
+a code doesn't compile:
+
+```ts
+switch (problem.code) {
+  case "invalid_credentials": return "That email and password don't match.";
+  // ...a code the API adds later fails the build here
+}
+```
+
+## What may the user do?
+
+`useCan()` reads `GET /auth/capabilities`, which lists every policy your endpoints name (`[Access("tenant:admin")]`) and
+whether the caller passes it. The names are typed, so a misspelling is a compile error. This hides what would be refused;
+the server still checks every call.
+
+## Checks and tests
+
+- `pnpm test` runs the unit tests (Vite+'s test runner, `src/**/*.test.ts`).
+- `osfx check` also runs the web app's `pnpm run check` (format, lint and types with Vite+). `pnpm exec vp check --fix` formats.
+- `web/e2e` holds Playwright tests: sign in, change password, two-factor, passkeys (a virtual authenticator), with mail password reset through Mailpit, and with tenancy two organisations and two people (switching, an invitation accepted from the email, each organisation keeping its own members).
+  Start the app with `aspire run`, then `BASE_URL=<the gateway's address> pnpm e2e` (plus `MAILPIT_URL=<Mailpit's address>` for the reset test).
+
+## Good to know
+
+- **Rate limits are shared behind the gateway.** The API sees every request coming from the gateway's address, so all users share one sign-in limit. Under `aspire run` the AppHost raises it so tests can sign in repeatedly; when you deploy, configure [forwarded headers](security.md#rate-limits) for the gateway only.
+- **Sign in with a provider** sends the browser to `/api/auth/external/<provider>` and back to `/auth/external/callback`; the AppHost routes that path to the API, so register `https://<your origin>/auth/external/callback` with the provider. Not yet tried against a real provider.
+- The generator needs TypeScript 5.9, so `web` pins it (Vite+'s template uses 7).
+
+## Next
+
+The operator console for the people who run a multi-tenant service comes with `osfx add operator`: see [the operator guide](operator.md#the-operator-console).

@@ -1,0 +1,31 @@
+---
+name: osfx-new
+description: Create a new Osfx app (ASP.NET Core 11 API on the Osfx framework) or install the osfx CLI. Use when the user wants to start a new Osfx project, pick its structure (single project or modular monolith) and batteries, or when `osfx` is not installed. After the app exists, use the osfx skill.
+license: Apache-2.0
+compatibility: Needs the .NET 11 SDK and, only for `aspire run`, Docker.
+---
+
+# Starting an Osfx app
+
+The `osfx` tool and the Osfx packages are public. No login is needed.
+
+1. Check `dotnet --list-sdks` shows an 11.x SDK; if not, stop and send the user to https://dotnet.microsoft.com/download.
+2. Check `osfx --version`. If it is missing, install it:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/install.sh | bash          # macOS, Linux
+   irm https://raw.githubusercontent.com/iosama/osfx-cli/main/install.ps1 | iex                  # Windows PowerShell
+   ```
+   On macOS and Linux, if `osfx` still isn't found, run it as `~/.osfx/bin/osfx` and tell the user the PATH line the script printed.
+   A version ending `-daily` is a contributor build from a private feed. If its restore fails with `NU1101` or 401, tell the user to run the daily setup in CONTRIBUTING.md of https://github.com/iosama/osfx-cli. Never print, ask for or write their token.
+3. Ask the user (or choose the default) before creating:
+   - `--structure single|modular-monolith` (default `single`; modular puts each area in its own module with build-enforced boundaries).
+   - `--with cache,files,mail,messaging,webhooks,jobs,tenancy` and `--without identity` (token-only services). Identity can only be chosen now, not added later.
+   - `--apphost project|file`.
+4. Create and check it; pass every option as an argument, not through prompts:
+   ```bash
+   osfx new Shop
+   cd Shop && git init && osfx check     # expect "osfx check: ok"
+   ```
+5. Tell the user to run `dotnet dev-certs https --trust` once, then `dotnet run --project src/Shop` (https://localhost:7080) or `aspire run` (needs Docker).
+
+The new app already contains the `osfx` skill (`.agents/skills/osfx` and `.claude/skills/osfx`) and `AGENTS.md`. Continue with it: `osfx map`, then `osfx make:feature <Area>/<VerbNoun>`.

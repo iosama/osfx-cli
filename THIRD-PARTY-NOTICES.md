@@ -1,0 +1,63 @@
+# Third-party notices
+
+Osfx depends on the packages below. Each is used under its own license; the version is the one Osfx pins (`Directory.Packages.props`). Generated from the packages' metadata.
+
+| Package | Version | License |
+|---|---|---|
+| Aspire.Hosting.AppHost | 17.0.1 | MIT |
+| Aspire.Hosting.Dotnet | 17.0.1 | MIT |
+| Aspire.Hosting.EntityFrameworkCore | 17.0.1-preview.1.26602.2 | MIT |
+| Aspire.Hosting.JavaScript | 17.0.1 | MIT |
+| Aspire.Hosting.Keycloak | 17.0.1-preview.1.26602.2 | MIT |
+| Aspire.Hosting.PostgreSQL | 17.0.1 | MIT |
+| Aspire.Hosting.Testing | 17.0.1 | MIT |
+| Aspire.Hosting.Valkey | 17.0.1 | MIT |
+| Aspire.Hosting.Yarp | 17.0.1 | MIT |
+| Aspire.Npgsql.EntityFrameworkCore.PostgreSQL | 17.0.1 | MIT |
+| Aspire.StackExchange.Redis.DistributedCaching | 17.0.1 | MIT |
+| AWSSDK.S3 | 4.1.4 | Apache-2.0 |
+| Bogus | 35.6.5 | MIT |
+| Cronos | 0.13.0 | MIT |
+| FastIDs.TypeId | 1.2.1 | Apache-2.0 |
+| FastIDs.TypeId.Serialization.SystemTextJson | 1.1.1 | Apache-2.0 |
+| MailKit | 5.0.0 | MIT |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 11.0.0 | MIT |
+| Microsoft.AspNetCore.Authentication.OpenIdConnect | 11.0.0 | MIT |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 11.0.0 | MIT |
+| Microsoft.AspNetCore.Mvc.Testing | 11.0.0 | MIT |
+| Microsoft.AspNetCore.OpenApi | 11.0.0 | MIT |
+| Microsoft.CodeAnalysis | 5.12.0 | MIT |
+| Microsoft.CodeAnalysis.CSharp | 5.12.0 | MIT |
+| Microsoft.CodeAnalysis.CSharp.Scripting | 5.12.0 | MIT |
+| Microsoft.CodeAnalysis.Scripting | 5.12.0 | MIT |
+| Microsoft.CodeAnalysis.Workspaces.MSBuild | 5.12.0 | MIT |
+| Microsoft.EntityFrameworkCore | 11.0.0 | MIT |
+| Microsoft.EntityFrameworkCore.Design | 11.0.0 | MIT |
+| Microsoft.EntityFrameworkCore.Relational | 11.0.0 | MIT |
+| Microsoft.EntityFrameworkCore.Sqlite | 11.0.0 | MIT |
+| Microsoft.Extensions.Caching.Hybrid | 11.0.1 | MIT |
+| Microsoft.Extensions.Http.Resilience | 11.0.1 | MIT |
+| Microsoft.Extensions.ServiceDiscovery | 11.0.1 | MIT |
+| Microsoft.Kiota.Bundle | 2.2.0 | MIT |
+| Microsoft.NET.Test.Sdk | 18.12.0 | MIT |
+| Nerdbank.GitVersioning | 3.7.115 | MIT |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 11.0.0 | PostgreSQL |
+| OpenTelemetry.Exporter.OpenTelemetryProtocol | 1.21.0 | Apache-2.0 |
+| OpenTelemetry.Extensions.Hosting | 1.21.0 | Apache-2.0 |
+| OpenTelemetry.Instrumentation.AspNetCore | 1.21.0 | Apache-2.0 |
+| OpenTelemetry.Instrumentation.Http | 1.21.0 | Apache-2.0 |
+| OpenTelemetry.Instrumentation.Runtime | 1.21.0 | Apache-2.0 |
+| Scalar.Aspire | 1.4.3 | MIT |
+| Spectre.Console | 0.57.2 | MIT |
+| Spectre.Console.Testing | 0.57.2 | MIT |
+| StackExchange.Redis | 3.5.0 | MIT |
+| System.CommandLine | 3.0.0 | MIT |
+| WolverineFx | 6.67.0 | MIT |
+| WolverineFx.EntityFrameworkCore | 6.67.0 | MIT |
+| WolverineFx.Postgresql | 6.67.0 | MIT |
+| WolverineFx.RuntimeCompilation | 6.67.0 | MIT |
+| WolverineFx.Sqlite | 6.67.0 | MIT |
+| xunit.runner.visualstudio | 4.0.2 | Apache-2.0 |
+| xunit.v3.mtp-off | 4.0.4 | Apache-2.0 |
+
+Containers that Osfx's development defaults start (SeaweedFS, Mailpit, Valkey, Postgres, pgAdmin) are separate programs under their own licenses; Osfx doesn't redistribute them.

@@ -47,6 +47,12 @@ That class alone gives you the route, the sign-in check, the OpenAPI entry with 
 
 **What we won't do.** No repositories over EF Core, no mediator, no layered project set to fill in. No hiding the platform.
 
+## Status
+
+Osfx is a **preview**. The API can change between versions, it needs .NET 11, and one developer maintains it. The packages and the tool are free under Apache-2.0; the source isn't public.
+
+The build rules catch specific mistakes. They don't make an app secure by themselves.
+
 ## Get started
 
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download).

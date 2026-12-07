@@ -109,6 +109,10 @@ Use the osfx-new skill to set up Osfx and create my first app.
 
 Every app that `osfx new` creates also carries the `osfx` skill and an `AGENTS.md`, so the agent already knows the rules there. [More on agents](docs/guide/agents.md).
 
+## Examples
+
+[TodoList](https://github.com/iosama/osfx-cli/tree/main/examples/TodoList): a small API with sign-in, one rule and Aspire, with a step that shows the build catching a security mistake.
+
 ## What is included
 
 | | |

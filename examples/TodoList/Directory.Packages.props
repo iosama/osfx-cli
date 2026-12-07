@@ -1,0 +1,29 @@
+<Project>
+  <ItemGroup>
+    <!-- Osfx -->
+    <PackageVersion Include="Osfx" Version="0.5.7-preview" />
+    <PackageVersion Include="Osfx.Identity" Version="0.5.7-preview" />
+    <PackageVersion Include="Osfx.ServiceDefaults" Version="0.5.7-preview" />
+    <PackageVersion Include="Osfx.Testing" Version="0.5.7-preview" />
+
+    <!-- Data -->
+    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
+
+    <!-- Aspire -->
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Yarp" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.EntityFrameworkCore" Version="17.0.1-preview.1.26602.2" />
+    <PackageVersion Include="Scalar.Aspire" Version="1.4.3" />
+
+    <!-- Tests -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+  </ItemGroup>
+</Project>

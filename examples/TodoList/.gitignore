@@ -1,0 +1,15 @@
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.db
+*.db-shm
+*.db-wal
+.env
+.DS_Store
+.vs/
+.idea/
+
+# Osfx local file storage
+.storage/

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <!-- Osfx: runtime, pagination, the endpoint generator and the analyzers. -->
+    <PackageReference Include="Osfx" />
+    <PackageReference Include="Osfx.Identity" />
+    <PackageReference Include="Osfx.ServiceDefaults" />
+    <!-- Postgres through Aspire when run by the AppHost; SQLite otherwise. -->
+    <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <InternalsVisibleTo Include="TodoList.Tests" />
+  </ItemGroup>
+</Project>

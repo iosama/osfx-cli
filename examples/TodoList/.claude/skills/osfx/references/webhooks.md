@@ -1,0 +1,3 @@
+# Webhooks
+
+- Webhooks out: `osfx add webhooks` (adds messaging, `AddOsfxWebhooks<AppDb>()`, `model.MapOsfxWebhooks()`, the migration). Register a user's URL with `WebhookUrl.Problem(url)` then `IWebhookStore.CreateAsync` (show the secret once); send with `await outbox.SendWebhookAsync(ownerId, "post.created", data)` then `SaveChangesAndFlushMessagesAsync`. In: `await request.ReceiveAsync([secret])`, null means refuse; verify the raw body, and do the work once per `hook.Id`. Never fetch a user's URL with your own HttpClient. Show the owner `IWebhookStore.ListAsync/DeliveriesAsync/EnableAsync` (the log, and re-enable after auto-disable); register an `IWebhookDisabledHandler` to tell them when an endpoint is switched off.

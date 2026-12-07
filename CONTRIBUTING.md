@@ -9,7 +9,7 @@ Pull requests that change code can be accepted once the source is public. Until 
 
 ## Daily builds
 
-Every change on `main` is published as `0.5.N-daily` to a private feed, so you can try it before it is released. You need access to that feed and the [GitHub CLI](https://cli.github.com), signed in (`gh auth login`).
+Between releases, `0.5.N-daily` builds are published to a private feed, so you can try changes early. You need access to that feed and the [GitHub CLI](https://cli.github.com), signed in (`gh auth login`).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/scripts/setup.sh | bash

@@ -128,6 +128,10 @@ Updates the `osfx` command to the newest version, the way it was installed:
 
 `--check` only says whether a newer version exists; for a dotnet tool it asks the feed's search, which can lag a few minutes behind a new release, so `osfx update self` itself is the reliable way to get the newest. `--version 0.5.3-preview` installs that version instead of the newest; a dotnet tool can also go back to a lower one. A released `osfx` looks only on NuGet.org; a daily build (`-daily`) looks on all your NuGet sources. Prereleases count: while every version is a prerelease, the newest is the newest. After an update, run `osfx agent update` in your apps so the skill matches.
 
+## `osfx telemetry status`, `enable`, `disable`
+
+Anonymous usage statistics, off unless you turn them on. [What is collected](telemetry.md).
+
 ## `osfx agent init`, `agent update`
 
 Writes the agent skill to `.agents/skills/osfx` and `.claude/skills/osfx` (`osfx new` does this already). `init` keeps files you changed; `update` replaces them with this tool's version. `--global` writes to your home folder instead, adding the `osfx-new` skill. See [coding agents](../guide/agents.md).

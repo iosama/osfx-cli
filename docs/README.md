@@ -31,7 +31,7 @@ New here? Do [Getting started](getting-started.md); it takes you from nothing to
 
 ## Reference
 
-[CLI](reference/cli.md) · [Configuration](reference/configuration.md) · [Identity endpoints](reference/identity-api.md) · [Error codes](reference/error-codes.md) · [Analyzer rules](reference/analyzers.md) · [Versions](reference/versions.md)
+[CLI](reference/cli.md) · [Configuration](reference/configuration.md) · [Identity endpoints](reference/identity-api.md) · [Error codes](reference/error-codes.md) · [Analyzer rules](reference/analyzers.md) · [Versions](reference/versions.md) · [Telemetry](reference/telemetry.md)
 
 ## The rules on one screen
 

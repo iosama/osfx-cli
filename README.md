@@ -140,6 +140,10 @@ osfx update self        # the command itself (osfx update self --check only look
 osfx agent update       # in an app: the skill that matches the new version
 ```
 
+## Telemetry
+
+Off unless you say yes. `osfx` asks once; `osfx telemetry disable` or `DO_NOT_TRACK=1` turns it off. [What is collected](docs/reference/telemetry.md).
+
 ## Trouble?
 
 - Something doesn't work: [Troubleshooting](docs/troubleshooting.md). A bug or a missing piece: [open an issue](https://github.com/iosama/osfx-cli/issues).

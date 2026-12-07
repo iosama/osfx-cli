@@ -111,3 +111,5 @@ public static class CreatePost           // static, one public static Handle (OS
 | The React web app in `web/`: generated client, typed errors, checks | [references/web-app.md](references/web-app.md) |
 | Running and debugging with Aspire | [references/aspire.md](references/aspire.md) |
 | An OSFX error code | [references/errors.md](references/errors.md) |
+
+Never run `osfx telemetry enable` or set `OSFX_TELEMETRY=1`: sending usage statistics is the user's choice.

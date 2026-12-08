@@ -18,6 +18,8 @@ error OSFX017  Endpoint 'CompleteTodo' touches every user's 'Todo'. Chain .Owned
 
 A plain .NET app ships that line. Osfx stops the build and says how to fix it. It's a thin layer over .NET 11 and Aspire, not a replacement.
 
+**Skipping a rule on purpose?** Say so in code, such as `[AllOwners]`. `osfx check` lists every skipped rule, so none goes unnoticed.
+
 ## Get started
 
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download).

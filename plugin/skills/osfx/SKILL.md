@@ -88,7 +88,7 @@ public static class CreatePost           // static, one public static Handle (OS
 
 - Each service has a `TestApp : OsfxTestApp<Program>` (Osfx.Testing): whole app in memory, environment "Testing", jobs off, a hand-moved `app.Clock`, fakes for external systems in `ConfigureServices`.
 - Act as a caller with `app.ClientAs(("claim", "value"), ...)`; anonymous with `app.CreateClient()`. No real identity provider in tests.
-- Run a job explicitly: `await app.RunJob<TJob>()`. Move time with `app.Clock.Advance(...)`.
+- Run a job explicitly: `await app.RunJob<TJob>()` (a tenant job: `RunJob<TenantJobRunner<TJob>>()`). Move time with `app.Clock.Advance(...)`.
 - Give each test its own ids and references so tests in one fixture don't share state.
 - Assert status codes, the error `code`, and the side effects that matter (ledger balances, saved state). Call endpoints through `Routes.*`.
 

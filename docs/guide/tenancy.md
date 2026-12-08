@@ -76,6 +76,21 @@ public static partial class DeleteProject { ... }
 
 To read the tenant or role, take `ITenantContext` (`Id`, `Slug`, `Role`, `HasRole("admin")`).
 
+## Pages for people who aren't members
+
+A shop's menu, a public booking page: the caller doesn't belong to the tenant, so the header and cookie don't apply. Let the route name it:
+
+```csharp
+[Endpoint("GET", "/shops/{shop}/menu")]
+[Access(Access.Anyone)]          // who may call, as always
+[TenantFromRoute("shop")]        // which tenant: its id or slug
+public static class ShowMenu { /* queries see this shop's rows; inserts get its id */ }
+```
+
+An unknown, deleted or suspended tenant is a `404` (`tenant_not_found`). **Every caller the endpoint allows sees what it reads in that tenant**, so return only what is meant for them, and keep a customer's own rows `IOwned` and read through `.OwnedBy(user)`.
+
+OSFX025 looks only inside endpoint classes. A query moved into a helper class isn't checked.
+
 ## Roles
 
 Roles are a list, most powerful first. The default is `owner`, `admin`, `member`; change it with `options.Roles`.
@@ -138,6 +153,8 @@ builder.Services.AddScheduledTenantJob<ProjectDigest>("0 7 * * *");        // on
 builder.Services.AddRecurringTenantJob<ProjectDigest>(TimeSpan.FromMinutes(5)); // on every instance, like AddRecurringJob
 ```
 
+In a test, `await app.RunJob<TenantJobRunner<ProjectDigest>>()` runs it for every active tenant.
+
 One tenant failing is logged and doesn't stop the others; the run then fails as a whole. Tenants run one after the other. Deleted tenants are skipped. A plain `IJob` still runs for no tenant, so it sees no tenant rows: use `TenantScope.Use` inside it, or `ITenantDirectory.ActiveAsync` to list tenants.
 
 ## Cache
@@ -184,5 +201,5 @@ app.MapPost("/operator/tenants/{id}/suspend", async (Guid id, ITenantAdmin tenan
 - Webhook endpoints are tied to a tenant through their owner id, not a foreign key.
 - No separate database or schema per tenant. The tenant is kept out of your features' hands so it can be added later.
 - Roles are fixed per app, not edited at runtime; no teams inside a tenant.
-- No tenant suspension, no way to act across tenants other than `IgnoreQueryFilters`.
+- No way to act across tenants other than `IgnoreQueryFilters`.
 - Users are identified by their id. A member list shows the email they had when they joined.

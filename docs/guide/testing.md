@@ -36,9 +36,9 @@ public sealed class TestApp : OsfxTestApp<Program>
 | `ClientAs(("azp", "shop"), ("scope", "holds"))` | A client authenticated with exactly these claims |
 | `CreateClient()` | An anonymous client that keeps cookies, so it can register or log in for real |
 | `Clock` | The app's `TimeProvider`; call `Clock.Advance(...)` |
-| `RunJob<TJob>()` | One pass of a recurring job |
+| `RunJob<TJob>()` | One pass of a job; for a tenant job, `RunJob<TenantJobRunner<TJob>>()` |
 
-It also sets the environment to `Testing` and turns jobs off.
+It also sets the environment to `Testing`, turns jobs off, and checks that every registered service can be constructed, so a registration that would stop the app at startup fails the tests.
 
 ## Signing in
 

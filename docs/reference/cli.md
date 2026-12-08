@@ -33,7 +33,7 @@ Build and test it now? [y/n] (y):
 
 Piped output, CI (`CI` set), Claude Code (`CLAUDECODE` set), `OSFX_NON_INTERACTIVE=1` and `--non-interactive` get plain lines instead: no questions, colour or animation, and a missing name is an error. `NO_COLOR` turns off colour only.
 
-Except for `new`, commands take `--project <folder|.csproj>` (default: the current folder). Without a terminal, point it at the app's project; the error names the ones below. In a modular monolith the projects are the modules, and `map` indexes all of them.
+Except for `new`, commands take `--project <folder|.csproj>` (default: the current folder). From an app's root, `make:*`, `migrate:*` and `map` use the only app project below; with several and no terminal, the error names them. In a modular monolith the projects are the modules, and `map` indexes all of them.
 
 ## `osfx new <Name>`
 

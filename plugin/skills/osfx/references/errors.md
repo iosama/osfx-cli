@@ -26,7 +26,7 @@
 | OSFX022 | One user's or tenant's data cached under a shared key | `$"notes:{user.UserId()}"`, `TenantScope.Key("projects")` |
 | OSFX023 | A public broadcast channel named by a variable | `BroadcastChannel.Public("news")`; `ForUser(user)` for one user |
 | OSFX024 | A saga handles a message but has no `NotFound` for it | `public static void NotFound(Timeout message) { }` |
-| OSFX025 | Tenant data in an endpoint without a tenant policy | `[Access("tenant")]` or `"tenant:role"` |
+| OSFX025 | Tenant data in an endpoint without a tenant policy | `[Access("tenant")]` or `"tenant:role"`; non-members: `[TenantFromRoute]` |
 | OSFX026 | Tenant rows queried inside a plain `GetOrCreateAsync` factory | `cache.GetOrCreateForTenantAsync(key, factory)` |
 | OSFX027 | A project references across a module boundary (build error) | Reference the module's Contracts, or send a message |
 | OSFX028 | `[Endpoint]` in the API project of a modular monolith | Move it into a module's `Features/` |

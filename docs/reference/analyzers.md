@@ -28,7 +28,7 @@ All rules are build errors. Each message is one line that names the fix. OSFX002
 | OSFX022 | A `HybridCache` value that depends on the user or the tenant, under a key that doesn't | [Put `user.UserId()` or `TenantScope.Key(...)` in the key](../guide/caching.md) |
 | OSFX023 | `BroadcastChannel.Public` with a name that isn't a constant | [Use `ForUser(user)`, or `Of(kind, id)` after checking access](../guide/broadcasting.md) |
 | OSFX024 | A saga's `Handle(T)` with no `NotFound(T)` | [Add `public static void NotFound(T message) { }`](../guide/workflows.md#late-messages) |
-| OSFX025 | An endpoint uses an `ITenanted` set but its `[Access]` isn't a tenant policy | [`[Access("tenant")]` or `"tenant:admin"`; `IgnoreQueryFilters` for an admin tool](../guide/tenancy.md) |
+| OSFX025 | An endpoint uses an `ITenanted` set but its `[Access]` isn't a tenant policy | [`[Access("tenant")]` or `"tenant:admin"`; `[TenantFromRoute]` for non-members; `IgnoreQueryFilters` for an admin tool](../guide/tenancy.md) |
 | OSFX026 | A plain `HybridCache.GetOrCreateAsync` whose factory queries tenant rows | [Use `GetOrCreateForTenantAsync`](../guide/tenancy.md#cache) |
 | OSFX027 | A [modular monolith](../guide/structures.md#the-rules) project references what it may not: a module references the API or another module, or a Contracts project references anything but Contracts. A build error, not an analyzer | Reference the other module's Contracts, or send a message |
 | OSFX028 | An `[Endpoint]` class in the API project of a modular monolith | Move it to a module's `Features/` folder |

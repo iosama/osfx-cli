@@ -16,6 +16,7 @@ Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc94
 | `forbidden` | 403 | Signed in, but not allowed |
 | `cross_site_request` | 403 | A browser on another site tried to write |
 | `not_found` | 404 | No such thing, or not yours |
+| `tenant_not_found` | 404 | The route names a tenant that doesn't exist, is deleted or is suspended ([`[TenantFromRoute]`](../guide/tenancy.md#pages-for-people-who-arent-members)) |
 | `method_not_allowed` | 405 | Wrong HTTP method |
 | `conflict` | 409 | A conflict without a more specific code |
 | `concurrency_conflict` | 409 | Someone else changed it first; reload and retry |

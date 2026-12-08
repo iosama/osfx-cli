@@ -109,4 +109,4 @@ app.Clock.Advance(TimeSpan.FromMinutes(11));
 await app.RunJob<ExpireHoldsJob>();
 ```
 
-`RunJob` runs the job now, whatever its schedule, without claiming an occurrence.
+`RunJob` runs the job now, whatever its schedule, without claiming an occurrence. A [tenant job](tenancy.md#jobs) is run for every active tenant with `RunJob<TenantJobRunner<TJob>>()`.

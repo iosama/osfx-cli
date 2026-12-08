@@ -11,6 +11,12 @@ curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/install.sh | b
 irm https://raw.githubusercontent.com/iosama/osfx-cli/main/install.ps1 | iex             # Windows PowerShell
 ```
 
+Or, if you prefer a .NET tool:
+
+```bash
+dotnet tool install -g Osfx.Cli --prerelease
+```
+
 Check it:
 
 ```bash

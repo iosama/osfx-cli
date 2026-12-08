@@ -29,6 +29,8 @@ curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/install.sh | b
 irm https://raw.githubusercontent.com/iosama/osfx-cli/main/install.ps1 | iex             # Windows PowerShell
 ```
 
+Or as a .NET tool: `dotnet tool install -g Osfx.Cli --prerelease`
+
 ```bash
 osfx new Shop
 cd Shop && git init && osfx check

@@ -20,6 +20,8 @@ In a plain .NET app this compiles and ships. In Osfx the build stops and says ho
 error OSFX017  Endpoint 'CompleteTodo' touches every user's 'Todo'. Chain .OwnedBy(user), or put [AllOwners] on Handle if that is meant.
 ```
 
+Meant to load everyone's? Say so with `[AllOwners]`. `osfx check` lists every rule that was skipped, so you see it.
+
 Osfx is a thin layer over .NET 11 and Aspire. It doesn't replace them. It adds:
 
 - **Build rules** for mistakes like this one, a query inside a loop, or an endpoint nobody decided who may call.

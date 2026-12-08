@@ -146,6 +146,14 @@ FAIL Blog.Tests.PostsTests.Creates (Features/Posts/PostsTests.cs:33): Expected 2
 osfx check: tests failed (11 passed, 1 failed)
 ```
 
+Every place that switches a rule off (`[AllOwners]`, `#pragma warning disable OSFX…`, `[SuppressMessage]`, `NoWarn`, a lowered severity) is listed before the verdict, each time. It doesn't fail the check; it makes sure the skip is seen:
+
+```
+1 rule skipped (check that each is meant):
+  [AllOwners]  src/Blog/Features/Posts/ListEveryonesPosts.cs:9
+osfx check: ok (12 passed, 0 failed)
+```
+
 | Option | Use |
 |---|---|
 | `--filter "Category!=Aspire"` | Passed to `dotnet test` |

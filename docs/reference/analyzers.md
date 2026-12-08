@@ -35,4 +35,4 @@ All rules are build errors. Each message is one line that names the fix. OSFX002
 
 ## Suppressing
 
-Don't, except in test stand-ins. If a rule is wrong for a real case, open an issue so the rule can be fixed.
+Don't, except in test stand-ins. If a rule is wrong for a real case, open an issue so the rule can be fixed. `osfx check` lists every rule that is switched off.

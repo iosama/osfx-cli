@@ -17,6 +17,7 @@ Pass names and options to `osfx` as arguments; don't rely on its prompts.
 2. `osfx make:feature <Area>/<VerbNoun>` to scaffold the endpoint and a failing test. Verbs set the defaults: Create/Add → POST, Update/Edit → PUT, Delete/Remove → DELETE, Show/Get → GET `/{id:guid}` (`/{id}` for a `[TypedId]` entity), List → GET. Use `--route`, `--method`, `--access anyone|authenticated|<Policy>` to override.
 3. Implement `Handle`, then write the test.
 4. `osfx check --filter "Category!=Aspire"` until it prints `osfx check: ok`. It prints only errors and failing tests. Run without the filter (needs Docker) before finishing a change that touches data or startup.
+5. Never skip a rule (`[AllOwners]`, `#pragma`, `NoWarn`) to get a build passing: ask the user first. `check` lists every skip; report new ones.
 
 ## Structure
 

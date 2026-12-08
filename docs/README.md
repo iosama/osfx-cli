@@ -45,4 +45,4 @@ New here? Do [Getting started](getting-started.md); it takes you from nothing to
 
 ## About the project
 
-[Report an issue or suggest a change](https://github.com/iosama/osfx-cli/issues)
+[Questions and answers](faq.md) · [Report an issue or suggest a change](https://github.com/iosama/osfx-cli/issues)

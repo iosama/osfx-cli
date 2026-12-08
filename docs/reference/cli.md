@@ -1,12 +1,10 @@
 # `osfx` CLI
 
-Install from the repo (nothing is on NuGet yet):
+The `osfx` tool creates apps and features, adds batteries and checks your work. [Install it](../getting-started.md#1-install), then update it with:
 
 ```bash
-build/install-local.sh
+osfx update self
 ```
-
-Run it again after pulling changes. The version stays the same between builds, so `dotnet tool update` would keep the old tool; the script removes it, and the cached Osfx packages, first.
 
 ## In a terminal, and everywhere else
 

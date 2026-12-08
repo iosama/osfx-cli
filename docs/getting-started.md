@@ -6,7 +6,12 @@ From nothing to a signed-in, tested feature. About ten minutes.
 
 ## 1. Install
 
-Follow [Get started in the README](../README.md#get-started): one install script. Check it:
+```bash
+curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/install.sh | bash      # macOS, Linux
+irm https://raw.githubusercontent.com/iosama/osfx-cli/main/install.ps1 | iex             # Windows PowerShell
+```
+
+Check it:
 
 ```bash
 osfx --version

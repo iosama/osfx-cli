@@ -55,9 +55,9 @@ public static class CreatePost           // static, one public static Handle (OS
 
 - An operation with several outcomes returns a C# 15 union of case records: `public union CaptureResult(Captured, HoldExpired, ExceedsRemaining);`. Name cases after what happened.
 - `Handle` maps it with one `switch`, one arm per case, no `_` arm (OSFX012). Non-exhaustive switches don't build, so a new case shows every place to update.
-- Map failures with `Problem.NotFound/Conflict/Rule/Forbidden/Unavailable(code, detail)` (returns `ProblemHttpResult`). Codes are snake_case and part of the API contract; never change one.
+- Map failures with `Problem.Conflict/Rule/Forbidden(code, detail)`, `Problem.NotFound(what)`, `Problem.Forbidden()` or `Problem.Unavailable(dependency)` (returns `ProblemHttpResult`). Codes are snake_case and part of the API contract; never change one.
 - Simple load-or-404: `Result<T>` (value or `Error`) and `.ToHttp()`.
-- A `POST` a client may retry: `[Idempotent]` on `Handle` (needs `AddOsfxIdempotency<AppDb>()` and `model.MapOsfxIdempotency()`). Make `SaveChanges` its last step.
+- A `POST` a client may retry: `[Idempotent]` on `Handle` (needs `AddOsfxIdempotency<AppDb>()` and `model.MapOsfxIdempotency()`). Make `SaveChanges` its last step. Kept 24 hours; change with `AddOsfxIdempotency<AppDb>(o => o.Retention = ...)`.
 - Versions are in the route (`/v2/...`, a new class); mark the old `Handle` `[Deprecated("yyyy-MM-dd", Sunset = ...)]`. A common prefix is `[assembly: RoutePrefix("/api")]`, never typed into routes.
 - Fake data: `osfx make:factory <Entity>` (Bogus), used in tests and seeders. Development data: `osfx make:seeder <Name>` + `builder.AddOsfxSeeder<Name>()`; it runs every start, so return early if present.
 - Batteries: an app has only what it needs. Add one with `osfx add cache|files|mail|broadcasting|messaging|webhooks|jobs|tenancy|operator` (package, `Program.cs` line, AppHost resource); identity is chosen at `osfx new` (`--without identity` for token-only services).

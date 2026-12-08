@@ -35,7 +35,8 @@ No `_` or `default` arm (OSFX012). A missing case is a build error.
 | `Problem.NotFound("hold")` | 404 | `not_found` |
 | `Problem.Conflict(code, detail)` | 409 | your code |
 | `Problem.Rule(code, detail)` | 422 | your code |
-| `Problem.Forbidden()` | 403 | `forbidden` |
+| `Problem.Forbidden()` or `Forbidden(detail)` | 403 | `forbidden` |
+| `Problem.Forbidden(code, detail)` | 403 | your code |
 | `Problem.Unavailable("ledger")` | 503 | `unavailable` |
 | `Problem.From(new Error.Invalid(fields))` | 400 | `invalid` |
 
@@ -91,9 +92,10 @@ model.MapOsfxIdempotency();            // in OnModelCreating
 | With a different body or query | `422 idempotency_key_reused` |
 | After a `4xx` or `5xx` | Runs again |
 
-- A key belongs to one caller and one route, and is kept for 24 hours. Clients make a new random one (a UUID) per action. Anonymous callers share one namespace, so there a key must be unguessable.
+- A key belongs to one caller, one route and, with [tenancy](tenancy.md), one tenant, and is kept for 24 hours (see below). Clients make a new random one (a UUID) per action. Anonymous callers share one namespace, so there a key must be unguessable.
 - The answer is saved after your work, but a marker for the key is saved **with** your changes, in the same transaction. If the process dies in between, the key is busy for 5 minutes, and then the retry is refused with `idempotency_applied` instead of doing the work twice. What is lost is only the answer to replay. The marker is written by the first `SaveChanges` of the request that has something to save; a request that changes data some other way (a raw `ExecuteUpdate`, another system) has no marker, so for money also pass the key to the system that moves it.
 - An exception after you saved counts as a failure, so the retry runs again. Make `SaveChanges` the last step (with the [outbox](messaging.md), messages already go out with it).
+- To keep answers longer, `builder.AddOsfxIdempotency<AppDb>(o => o.Retention = TimeSpan.FromDays(30))`. It applies to keys used from then on, and every kept answer is a row until it expires.
 - Don't use it on endpoints whose answer sets a cookie: the cookie isn't replayed.
 
 ## The OpenAPI contract

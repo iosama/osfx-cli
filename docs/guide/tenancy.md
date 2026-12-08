@@ -64,7 +64,7 @@ A request names its tenant one of two ways. Either way, **membership is checked 
 | `POST /tenants/{id}/activate` sets a cookie | Browsers |
 | An `X-Tenant` header, by id or slug | Tokens, scripts, tests |
 
-A header naming a tenant the caller doesn't belong to is `403`: `forbidden` from an endpoint with a `tenant` policy, `tenant_forbidden` from one without. The routes that manage tenants (`/tenants`, `/invitations`) ignore the header, so a stale one can't lock anyone out of fixing it. A stale cookie is ignored, and the endpoint answers as if no tenant was chosen.
+A header naming a tenant the caller doesn't belong to is `403 tenant_forbidden`. The routes that manage tenants (`/tenants`, `/invitations`) ignore the header, so a stale one can't lock anyone out of fixing it. A stale cookie is ignored, and the endpoint answers as if no tenant was chosen.
 
 In an endpoint, protect it with the `tenant` policy (any member), or `tenant:admin` (that role or above, one policy per role):
 
@@ -75,6 +75,29 @@ public static partial class DeleteProject { ... }
 ```
 
 To read the tenant or role, take `ITenantContext` (`Id`, `Slug`, `Role`, `HasRole("admin")`).
+
+## API keys and service tokens
+
+A key acts for one tenant but is no member of it. Authenticate it with your own scheme, giving the principal a name identifier of its own, then say what it may do:
+
+```csharp
+internal sealed class ApiKeyTenant(AppDb db) : ITenantPrincipal
+{
+    public async Task<TenantGrant?> GrantAsync(HttpContext http, CancellationToken ct)
+    {
+        if (http.User.FindFirst("api_key") is not { Value: var id })
+            return null;   // not a key: membership applies as usual
+        var key = await db.ApiKeys.SingleAsync(k => k.Id == Guid.Parse(id), ct);
+        return new TenantGrant(key.TenantId, "member");
+    }
+}
+
+builder.Services.AddScoped<ITenantPrincipal, ApiKeyTenant>();
+```
+
+`[Access("tenant")]`, role policies, data filtering and idempotency then work as for a member. The key needs no `X-Tenant` header, and naming another tenant is `403 tenant_forbidden`. So is a suspended or deleted tenant, and every route where people manage their own tenants (`/tenants`, `/invitations`). Give the lowest role that does the job: a manager role can invite people.
+
+If your key table is `ITenanted`, look the key up with `.IgnoreQueryFilters([OsfxEntities.TenantFilter])`: no tenant is chosen yet.
 
 ## Pages for people who aren't members
 

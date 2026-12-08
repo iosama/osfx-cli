@@ -52,7 +52,7 @@ Next: [Getting started](docs/getting-started.md) · [TodoList example](https://g
 
 ## How it works
 
-| | |
+| Concept | What you get |
 |---|---|
 | **Source generation** | One class per endpoint. Routes and typed URLs are [generated](docs/concepts.md). |
 | **Build guardrails** | [28 rules](docs/reference/analyzers.md). Each error says its fix, and `osfx check` lists any you skip. |
@@ -63,7 +63,7 @@ Next: [Getting started](docs/getting-started.md) · [TodoList example](https://g
 
 Pick what you need: `osfx new --with cache,jobs`, or `osfx add mail` later.
 
-| | |
+| Area | Features |
 |---|---|
 | **Auth** | [Sign-in](docs/guide/authentication.md) with passwords, passkeys, 2FA or your identity provider; [authorization](docs/guide/authorization.md) closed by default |
 | **API** | [Validation](docs/guide/endpoints.md), [typed errors and OpenAPI](docs/guide/results-and-errors.md) |

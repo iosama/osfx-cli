@@ -2,13 +2,29 @@
 
 # Osfx
 
-**API-first web apps on .NET 11, with the boring parts already done.**
+**Your coding agent's backend mistakes fail the build.**
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) ![Status](https://img.shields.io/badge/status-pre--release-orange.svg)
 
 </div>
 
-Osfx is a thin layer over ASP.NET Core, EF Core and Aspire. It gives you one way to write an endpoint, sign people in, return errors and test it. The mistakes that usually reach production, like reading another user's data or returning a password hash, fail the build instead. Everything underneath stays available.
+Here an agent loads a todo by id and forgets to check whose it is:
+
+```csharp
+var todo = await db.Todos.FirstOrDefaultAsync(t => t.Id == id, ct);   // any user's todo
+```
+
+In a plain .NET app this compiles and ships. In Osfx the build stops and says how to fix it:
+
+```text
+error OSFX017  Endpoint 'CompleteTodo' touches every user's 'Todo'. Chain .OwnedBy(user), or put [AllOwners] on Handle if that is meant.
+```
+
+Osfx is a thin layer over .NET 11 and Aspire. It doesn't replace them. It adds:
+
+- **Build rules** for mistakes like this one, a query inside a loop, or an endpoint nobody decided who may call.
+- **Ready-made pieces**, such as sign-in, jobs, mail and tenancy, so they aren't written again in each project.
+- **A CLI and agent skills**, so a new app or feature comes out the same way every time.
 
 ## An endpoint
 

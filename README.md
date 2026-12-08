@@ -2,11 +2,13 @@
 
 # Osfx
 
-**Your coding agent's backend mistakes fail the build.**
+**An opinionated .NET backend foundation for coding agents.**
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) ![Status](https://img.shields.io/badge/status-pre--release-orange.svg)
 
 </div>
+
+A thin layer over .NET 11 and Aspire, not a replacement: start an app, build features, and verify them with one CLI. Common backend mistakes fail the build.
 
 ```csharp
 var todo = await db.Todos.FirstOrDefaultAsync(t => t.Id == id, ct);   // any user's todo
@@ -16,7 +18,7 @@ var todo = await db.Todos.FirstOrDefaultAsync(t => t.Id == id, ct);   // any use
 error OSFX017  Endpoint 'CompleteTodo' touches every user's 'Todo'. Chain .OwnedBy(user), or put [AllOwners] on Handle if that is meant.
 ```
 
-A plain .NET app ships that line. Osfx stops the build and says how to fix it. It's a thin layer over .NET 11 and Aspire, not a replacement.
+A plain .NET app ships that line. Osfx stops the build and says how to fix it.
 
 **Skipping a rule on purpose?** Say so in code, such as `[AllOwners]`. `osfx check` lists every skipped rule, so none goes unnoticed.
 
@@ -79,6 +81,6 @@ Pick what you need: `osfx new --with cache,jobs`, or `osfx add mail` later.
 
 ## Status
 
-**Preview**, maintained by one developer: the API can change. Free under Apache-2.0; the source isn't public. The build rules catch specific mistakes, not every one.
+**Preview**: the API can change. Free under Apache-2.0; the source isn't public. The build rules catch specific mistakes, not every one.
 
 [Manifesto](docs/manifesto.md) · [Troubleshooting](docs/troubleshooting.md) · [Issues](https://github.com/iosama/osfx-cli/issues) · [Contributing](CONTRIBUTING.md) ([daily builds](CONTRIBUTING.md#daily-builds)) · [License](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)

@@ -34,4 +34,4 @@ The packages and the tool are free under Apache-2.0. The source isn't public.
 
 ## Is it ready for production?
 
-It's a preview maintained by one developer, so the API can change between versions. The rules catch specific mistakes; they don't make an app secure by themselves.
+It's a preview, so the API can change between versions. The rules catch specific mistakes; they don't make an app secure by themselves.

@@ -32,6 +32,8 @@ All rules are build errors. Each message is one line that names the fix. OSFX002
 | OSFX026 | A plain `HybridCache.GetOrCreateAsync` whose factory queries tenant rows | [Use `GetOrCreateForTenantAsync`](../guide/tenancy.md#cache) |
 | OSFX027 | A [modular monolith](../guide/structures.md#the-rules) project references what it may not: a module references the API or another module, or a Contracts project references anything but Contracts. A build error, not an analyzer | Reference the other module's Contracts, or send a message |
 | OSFX028 | An `[Endpoint]` class in the API project of a modular monolith | Move it to a module's `Features/` folder |
+| OSFX029 | An endpoint's `Configure` isn't `public static void Configure(RouteHandlerBuilder endpoint)` | [Fix the signature](../guide/endpoints.md#minimal-api-features) |
+| OSFX030 | An endpoint's `Configure` calls `AllowAnonymous` or `RequireAuthorization` | Change `[Access]` instead |
 
 ## Suppressing
 

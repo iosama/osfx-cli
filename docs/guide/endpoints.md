@@ -73,6 +73,47 @@ public sealed class KnownProgramAttribute : AsyncValidationAttribute
 }
 ```
 
+## Minimal API features
+
+An endpoint is a normal Minimal API endpoint, so ASP.NET Core's own features work on it. Osfx adds the name, tag, validation and access rule, and leaves the rest to you.
+
+**Attributes on `Handle` become endpoint metadata.** Put them on the method, as with `[EnableRateLimiting]`. Osfx's tests cover `[OutputCache]` and `[EnableCors("name")]`; other attributes that ASP.NET Core turns into endpoint metadata follow the same rule. Attributes on the class are not read.
+
+**Endpoint filters.** Add `IEndpointFilter` classes with `[EndpointFilter<T>]` on the class:
+
+```csharp
+[Endpoint("POST", "/posts")]
+[Access(Access.Authenticated)]
+[EndpointFilter<AuditLog>]
+public static class CreatePost { ... }
+```
+
+Osfx's validation runs first, so a filter sees input that passed. A request that fails validation never reaches it. Several filters run in the order written. To run a filter before validation, or on every endpoint, use a group:
+
+```csharp
+app.MapGroup("").AddEndpointFilter<AuditLog>().MapFeatures();
+```
+
+A filter that returns its own result isn't described in the OpenAPI document. Return what `Handle` declares, or add `[Fails]`.
+
+**Anything else: `Configure`.** Features that exist only as builder methods, such as `Accepts<T>()`, `WithOrder()`, `RequireHost()`, `ShortCircuit()`, `DisableAntiforgery()` and `WithMetadata()`, go in an optional `Configure` method on the endpoint class:
+
+```csharp
+[Endpoint("POST", "/imports")]
+[Access(Access.Authenticated)]
+public static class ImportCsv
+{
+    public static void Configure(RouteHandlerBuilder endpoint) =>
+        endpoint.Accepts<string>("text/csv").WithOrder(10);
+
+    public static Task<Results<...>> Handle(...) { ... }
+}
+```
+
+It must be `public static void Configure(RouteHandlerBuilder endpoint)` (OSFX029). Osfx calls it last, after the name, validation, filters and access rule. It may not call `AllowAnonymous()` or `RequireAuthorization()`: who may call an endpoint is stated once, by `[Access]` (OSFX030). Everything it adds is normal ASP.NET Core, so you are responsible for what it does.
+
+**Output caching and CORS policies** need their services and middleware, which you add yourself: `builder.Services.AddOutputCache()` with `app.UseOutputCache()` after `app.UseOsfx()`, and `builder.Services.AddCors(...)` for named policies. If the app calls `AddCors`, `UseOsfx()` adds the CORS middleware even when `Osfx:Cors:Origins` is empty. An endpoint that needs authentication is not output cached unless the policy says so.
+
 ## Secrets
 
 Take passwords and tokens as `Secret<string>` (prints `[redacted]`, refuses to serialize). Store passwords as `PasswordHash`. A response type that can reach either, or an Identity user, is OSFX004. A user's own rows need [`OwnedBy`](authorization.md#users-own-data).

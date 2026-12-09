@@ -14,7 +14,7 @@ The class itself is nothing special. It has a predictable shape, so the build ca
 
 ## How is it different from Aspire configuration sources or project templates?
 
-Those give a new project shared starting points. Osfx also checks the code written afterwards: [28 rules](reference/analyzers.md) fail the build. See [Osfx compared with project templates](compare/templates.md) and [compared with AGENTS.md alone](compare/agents-md.md).
+Those give a new project shared starting points. Osfx also checks the code written afterwards: [30 rules](reference/analyzers.md) fail the build. See [Osfx compared with project templates](compare/templates.md) and [compared with AGENTS.md alone](compare/agents-md.md).
 
 ## What if I want to read every user's rows?
 

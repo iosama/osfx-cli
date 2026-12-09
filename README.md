@@ -61,7 +61,7 @@ Next: [Getting started](docs/getting-started.md) · [TodoList example](https://g
 | Concept | What you get |
 |---|---|
 | **Source generation** | One class per endpoint. Routes and typed URLs are [generated](docs/concepts.md). |
-| **Build guardrails** | [28 rules](docs/reference/analyzers.md). Each error says its fix, and `osfx check` lists any you skip. |
+| **Build guardrails** | [30 rules](docs/reference/analyzers.md). Each error says its fix, and `osfx check` lists any you skip. |
 | **CLI** | `new`, `make:feature`, `add`, `check`: the [same result every time](docs/reference/cli.md). |
 | **Agent skills** | Your agent [knows the conventions](docs/guide/agents.md) from the first prompt. |
 

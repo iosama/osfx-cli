@@ -7,7 +7,7 @@ A project template writes files once. Osfx also keeps checking the code that get
 | | A project template | Osfx |
 |---|---|---|
 | Gives you | A set of starting files | A starting app, plus packages, a generator, analyzers and a CLI |
-| After the first day | Nothing checks the code | [28 rules](../reference/analyzers.md) fail the build, and `osfx check` lists every skipped rule |
+| After the first day | Nothing checks the code | [30 rules](../reference/analyzers.md) fail the build, and `osfx check` lists every skipped rule |
 | Adding a feature | You copy a file or ask your agent to | `osfx make:feature` writes the endpoint file and a test that fails until you write it |
 | Routes and URLs | Written by hand | Generated from each endpoint class |
 | Agent instructions | Whatever you write | A skill and `AGENTS.md` written into the app |

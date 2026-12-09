@@ -30,3 +30,5 @@
 | OSFX026 | Tenant rows queried inside a plain `GetOrCreateAsync` factory | `cache.GetOrCreateForTenantAsync(key, factory)` |
 | OSFX027 | A project references across a module boundary (build error) | Reference the module's Contracts, or send a message |
 | OSFX028 | `[Endpoint]` in the API project of a modular monolith | Move it into a module's `Features/` |
+| OSFX029 | `Configure` on an endpoint isn't `public static void Configure(RouteHandlerBuilder endpoint)` | Fix the signature |
+| OSFX030 | `Configure` calls `AllowAnonymous` or `RequireAuthorization` | Change `[Access]` instead |

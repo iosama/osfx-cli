@@ -219,7 +219,7 @@ To use the provider's roles, say where they are:
 
 ### Keycloak with Aspire
 
-Add `Aspire.Hosting.Keycloak` to the AppHost. Put this **above `AddEFMigrations`** ([why](aspire.md#order-matters-around-migrations)):
+Add `Aspire.Hosting.Keycloak` to the AppHost. Put this **above `AddEFMigrations`** ([why](aspire.md#order-around-migrations)):
 
 ```csharp
 var keycloak = builder.AddKeycloak("keycloak").WithRealmImport("./realms");

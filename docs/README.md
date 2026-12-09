@@ -27,11 +27,12 @@ New here? Do [Getting started](getting-started.md); it takes you from nothing to
 | Use Claude Code, Codex, Copilot or another coding agent | [Coding agents](guide/agents.md) |
 | Run it with Postgres, see logs and traces | [Aspire](guide/aspire.md) |
 | See and support every tenant of a multi-tenant service | [Operator](guide/operator.md) |
+| Decide whether Osfx fits, next to a project template or an `AGENTS.md` file | [Compared with templates](compare/templates.md), [compared with AGENTS.md](compare/agents-md.md) |
 | Fix a build error or odd behavior | [Troubleshooting](troubleshooting.md) |
 
 ## Reference
 
-[CLI](reference/cli.md) · [Configuration](reference/configuration.md) · [Identity endpoints](reference/identity-api.md) · [Error codes](reference/error-codes.md) · [Analyzer rules](reference/analyzers.md) · [Versions](reference/versions.md) · [Telemetry](reference/telemetry.md)
+[License](license.md) · [Install script](install.md) · [Changelog](changelog.md) · [CLI](reference/cli.md) · [Configuration](reference/configuration.md) · [Identity endpoints](reference/identity-api.md) · [Error codes](reference/error-codes.md) · [Analyzer rules](reference/analyzers.md) · [Versions](reference/versions.md) · [Telemetry](reference/telemetry.md)
 
 ## The rules on one screen
 

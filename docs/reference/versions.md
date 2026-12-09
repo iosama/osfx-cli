@@ -2,9 +2,15 @@
 
 Package versions are pinned centrally in `Directory.Packages.props`.
 
+## Support policy
+
+Osfx is built and tested on .NET 11, the current release. When a new .NET release ships, Osfx moves to it once it passes the tests, and the [changelog](../changelog.md) says so. Osfx makes no promise about releases that don't exist yet.
+
+See Microsoft's [.NET support policy](https://dotnet.microsoft.com/platform/support/policy/dotnet-core) for how long each release is supported.
+
 | Component | Version | Note |
 |---|---|---|
-| .NET / C# | 11 / 15 | The only supported target |
+| .NET / C# | 11 / 15 | The current release, and what Osfx is built and tested on |
 | Aspire | 17.0.1 | |
 | Aspire EF Core and Keycloak hosting | 17.0.1-preview.1.26602.2 | Previews only; change `AspireEfPreviewVersion` when stable ships |
 | FastIDs.TypeId | 1.2.1 (JSON 1.1.1) | Apache-2.0. Built for .NET 8; these two work on 11. Its EF package (1.0.0) does not, so `Osfx.Data` maps `TypeId` itself |

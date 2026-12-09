@@ -2,7 +2,7 @@
 
 # Osfx
 
-**An opinionated .NET backend foundation for coding agents.**
+**An opinionated .NET backend stack for coding agents.**
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) ![Status](https://img.shields.io/badge/status-pre--release-orange.svg)
 
@@ -81,6 +81,16 @@ Pick what you need: `osfx new --with cache,jobs`, or `osfx add mail` later.
 
 ## Status
 
-**Preview**: the API can change. Free under Apache-2.0; the source isn't public. The build rules catch specific mistakes, not every one.
+**Preview**: the API can change. The build rules catch specific mistakes, not every one.
+
+## What is licensed
+
+Osfx is free to use under the Apache License 2.0. That covers the published NuGet packages, the `osfx` CLI, the documentation, the agent skills, the install scripts and the examples in this repository. You can use Osfx in personal and commercial projects. The code that `osfx new` and `osfx make:feature` generate for you is yours.
+
+The source code of the packages is not published. This repository holds the docs, skills, scripts and examples only. Osfx is therefore free software with published docs, not open source in the usual sense.
+
+The Osfx name is not licensed for use as a product or project name. Apache-2.0 does not grant that right.
+
+Contributions to this repository are accepted under Apache-2.0.
 
 [Manifesto](docs/manifesto.md) · [Troubleshooting](docs/troubleshooting.md) · [Issues](https://github.com/iosama/osfx-cli/issues) · [Contributing](CONTRIBUTING.md) ([daily builds](CONTRIBUTING.md#daily-builds)) · [License](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)

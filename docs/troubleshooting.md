@@ -41,7 +41,7 @@ Build errors starting `OSFX` say their own fix; the [rule list](reference/analyz
 
 | Symptom | Fix |
 |---|---|
-| Under `aspire run` the service lacks its connection string, or behaves as in Production | Something was configured [after `AddEFMigrations`](guide/aspire.md#order-matters-around-migrations) |
+| Under `aspire run` the service lacks its connection string, or behaves as in Production | Configure everything [before `AddEFMigrations`](guide/aspire.md#order-around-migrations); we saw it go missing once when it came after |
 | `Container runtime 'docker' could not be found` | Start Docker or OrbStack; check that `docker version` answers |
 | Postgres rejects the password after recreating the app | An old data volume holds another password. Remove that volume if its data can go |
 | Browser or `curl` rejects the certificate | `dotnet dev-certs https --trust`. On Linux, trust support is partial; see [Microsoft's guide](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl) |

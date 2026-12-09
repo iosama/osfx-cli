@@ -56,9 +56,9 @@ One service means one database, one project entry and one migrations resource.
 
 Scalar needs a few extra lines for this, which use an Aspire API still marked experimental; they're in the generated AppHost.
 
-### Order matters around migrations
+### Order around migrations
 
-Finish configuring the service (`WithReference`, `WithEnvironment`) **before** calling `AddEFMigrations` on it. With the Aspire 17 EF preview, environment added afterwards replaced everything set before it: the app started without its connection string and not in Development. Tests under `dotnet test` don't catch this, because they skip the migrations resource.
+Finish configuring the service (`WithReference`, `WithEnvironment`) **before** calling `AddEFMigrations` on it. We saw environment added afterwards go missing once: the app started without its connection string and not in Development. We could not reproduce it on Aspire 17.0.1 with `Aspire.Hosting.EntityFrameworkCore` 17.0.1-preview.1.26602.2 in a minimal AppHost, so it may not affect your version. Keeping the order costs nothing. Tests under `dotnet test` wouldn't catch it, because they skip the migrations resource.
 
 ### File-based
 

@@ -1,5 +1,7 @@
 # File storage
 
+<!-- description: Store and serve files on local disk or S3, with size and type rules, direct uploads and optional virus scanning. -->
+
 ```bash
 osfx add files      # or: dotnet add src/Shop package Osfx.Files
 ```

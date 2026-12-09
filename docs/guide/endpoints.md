@@ -1,5 +1,7 @@
 # Endpoints
 
+<!-- description: One static class per endpoint: route, access rule, typed results and validation. Built on Minimal APIs, with filters and a Configure hook. -->
+
 ```csharp
 [Endpoint("POST", "/posts")]
 [Access(Access.Authenticated)]

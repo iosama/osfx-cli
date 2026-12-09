@@ -77,7 +77,7 @@ public sealed class KnownProgramAttribute : AsyncValidationAttribute
 
 An endpoint is a normal Minimal API endpoint, so ASP.NET Core's own features work on it. Osfx adds the name, tag, validation and access rule, and leaves the rest to you.
 
-**Attributes on `Handle` become endpoint metadata.** Put them on the method, as with `[EnableRateLimiting]`. Osfx's tests cover `[OutputCache]` and `[EnableCors("name")]`; other attributes that ASP.NET Core turns into endpoint metadata follow the same rule. Attributes on the class are not read.
+**Attributes on `Handle` become endpoint metadata.** Put them on the method, as with `[EnableRateLimiting]`. We checked `[OutputCache]`, `[EnableCors("name")]` and `[RequestSizeLimit]` (a 413 over the limit, on Kestrel); other attributes that ASP.NET Core turns into endpoint metadata follow the same rule. Attributes on the class are not read.
 
 **Endpoint filters.** Add `IEndpointFilter` classes with `[EndpointFilter<T>]` on the class:
 

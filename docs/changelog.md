@@ -2,6 +2,18 @@
 
 Osfx is a preview, so the API can change between versions. The [GitHub releases](https://github.com/iosama/osfx-cli/releases) are the full record. This page lists them, with the notes that were written. A NuGet.org version is never replaced: a bad release is unlisted and a newer one follows.
 
+## 0.5.16-preview (2026-12-09)
+
+**Added**
+
+- [EndpointFilter<T>] runs an ASP.NET Core endpoint filter on one endpoint, after validation.
+- An endpoint can define Configure(RouteHandlerBuilder) to use any Minimal API builder feature, such as Accepts, WithOrder or WithMetadata.
+- Two build rules, OSFX029 and OSFX030, check the Configure method.
+
+**Fixed**
+
+- An app that registers its own CORS policies can use [EnableCors] on Handle; it returned a 500 before.
+
 ## 0.5.11-preview (2026-12-08)
 
 **Check when upgrading**

@@ -2,6 +2,22 @@
 
 Osfx is a preview, so the API can change between versions. The [GitHub releases](https://github.com/iosama/osfx-cli/releases) are the full record. This page lists them, with the notes that were written. A NuGet.org version is never replaced: a bad release is unlisted and a newer one follows.
 
+## 0.5.22-preview (2026-12-10)
+
+**Added**
+
+- Mark an endpoint with [Tool] and the new Osfx.Mcp package lets AI agents call it under the same access, ownership and tenant rules.
+- Build rules OSFX031 and OSFX032 refuse a writing tool that states no approval or lets anyone call it.
+- A [Tool] class with no [Endpoint] gives AI agents an operation the HTTP API doesn't have, under the same access rules.
+- osfx add mcp, make:feature --tool and --tool-only, tools marked in osfx map, and CallTool for testing them.
+- Build rule OSFX033 refuses a tool that takes a file, form, header or secret.
+
+**Fixed**
+
+- New apps and the Osfx packages no longer pull Identity and cryptography packages with known vulnerabilities.
+- An endpoint with [Access("tenant")] and [TenantFromRoute] let any signed-in user in, member or not. Upgrade if you use both.
+- `osfx add --project` accepts a .csproj path, as its hint suggests, instead of crashing, and reports a path that doesn't exist.
+
 ## 0.5.17-preview (2026-12-10)
 
 **Added**

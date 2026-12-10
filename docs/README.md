@@ -24,6 +24,7 @@ New here? Do [Getting started](getting-started.md); it takes you from nothing to
 | Call your users' URLs, or accept someone's webhooks | [Webhooks](guide/webhooks.md) |
 | Let AI agents call your API | [Tools](guide/tools.md) |
 | Call a model from your app | [AI models](guide/ai.md) |
+| Search your data by meaning | [Search](guide/search.md) |
 | Give your app an agent that uses your tools | [Agents in your app](guide/agents-in-app.md) |
 | Push live events to browsers | [Broadcasting](guide/broadcasting.md) |
 | Test | [Testing](guide/testing.md) |

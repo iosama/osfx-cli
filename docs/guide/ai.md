@@ -69,3 +69,21 @@ Tests need no model: replace the client with your own `IChatClient` in `TestApp`
 ```csharp
 protected override void ConfigureServices(IServiceCollection services) => services.AddSingleton<IChatClient>(new MyFakeChat());
 ```
+
+## Token budgets
+
+A model costs money by the token, so cap what one user or tenant can use in a day:
+
+```csharp
+builder.AddOsfxAiBudget<AppDb>();   // AddOsfxAgents<AppDb>() already does this
+```
+
+```csharp
+model.MapOsfxAiBudget();            // in OnModelCreating, then add a migration; MapOsfxAgents() already does this
+```
+
+Every call to `IChatClient` made for a signed-in user or inside a tenant counts, including each round of an agent's tools. The count is in your database, so all instances share it. When nothing is left, the call is not made and the request answers 429 `ai_budget_spent`, with `Retry-After` until midnight UTC.
+
+The limits are 200,000 tokens per user and 2,000,000 per tenant a day, set with [`Osfx:Ai:Budget:*`](../reference/configuration.md). The check is made before a call, so the last one can go over, and calls running at the same moment can each pass it. A server that reports no usage is counted by length, about four characters a token. Work with no user and no tenant, such as a scheduled job, isn't limited.
+
+Embeddings don't count.

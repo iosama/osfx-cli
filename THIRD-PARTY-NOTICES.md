@@ -53,6 +53,7 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 | OpenTelemetry.Instrumentation.AspNetCore | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Http | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Instrumentation.Runtime | 1.21.0 | Apache-2.0 |
+| Qdrant.Client | 1.20.0 | Apache-2.0 |
 | Scalar.Aspire | 1.4.3 | MIT |
 | Spectre.Console | 0.57.2 | MIT |
 | Spectre.Console.Testing | 0.57.2 | MIT |

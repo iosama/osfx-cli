@@ -26,6 +26,8 @@ Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc94
 | `approval_not_pending` | 409 | The approvals sent to an [agent](../guide/agents-in-app.md) aren't the ones it is waiting for |
 | `thread_too_long` | 409 | An agent conversation reached its size limit: start a new one |
 | `message_invalid` | 400 | A message to an agent is empty or over 10,000 characters |
+| `ai_budget_spent` | 429 | The user or tenant has used the day's [model tokens](../guide/ai.md#token-budgets) |
+| `search_unavailable` | 503 | [Search](../guide/search.md) has no Qdrant configured |
 | `ai_unavailable` | 503 | The feature needs a [model](../guide/ai.md) and none is configured |
 | `result_too_large` | 422 | A [tool](../guide/tools.md) answered more than a model should read: ask for less |
 | `server_error` | 500 | A bug or outage; quote the `traceId` |

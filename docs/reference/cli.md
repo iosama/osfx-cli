@@ -55,7 +55,7 @@ The name is letters and digits, starting with a capital. It won't write into a f
 
 In a modular monolith, add `--project src/Shop.Core` (the module that owns the data).
 
-Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai` or `agents` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks`, `tenancy` and `agents` the migration for their tables. See [choosing batteries](../guide/modules.md). Not in a [modular monolith](../guide/structures.md#not-yet) yet.
+Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai`, `agents` or `search` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks`, `tenancy` and `agents` the migration for their tables. See [choosing batteries](../guide/modules.md). Not in a [modular monolith](../guide/structures.md#not-yet) yet.
 
 | Option | Default |
 |---|---|

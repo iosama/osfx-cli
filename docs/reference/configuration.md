@@ -20,6 +20,8 @@ Ordinary ASP.NET Core configuration: `appsettings.json`, or environment variable
 | `Osfx:RateLimit:Enabled` | `true` | `OsfxTestApp` sets `false` |
 | `Osfx:RateLimit:PerMinute` | `300` | Per user, else per address |
 | `Osfx:RateLimit:SignInPerMinute` | `10` | Per address, for sign-in endpoints |
+| `Osfx:Ai:Budget:TokensPerUserPerDay` | `200000` | With [token budgets](../guide/ai.md#token-budgets); `0` is no limit |
+| `Osfx:Ai:Budget:TokensPerTenantPerDay` | `2000000` | The same, for each tenant; `0` is no limit |
 | `Osfx:RateLimit:AgentPerMinute` | `20` | Per user, for endpoints with `RequireRateLimiting(OsfxRateLimits.Agent)` |
 | `Osfx:RateLimit:Shared` | `true` | Count across instances in Valkey when the app has a `cache` connection |
 | `Osfx:Jobs:Enabled` | `true` | Scheduled and recurring [jobs](../guide/jobs.md). `OsfxTestApp` sets `false` |

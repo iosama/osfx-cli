@@ -67,8 +67,7 @@ The server keeps them, one per user, tenant and `threadId`, in your database. Ad
 | Tokens in one answer | 2000 | `MaxOutputTokens` |
 | One message | 10,000 characters | |
 | One conversation | 500,000 characters | the client starts a new `threadId` |
-
-There is no token budget per user or tenant yet.
+| Tokens a day | 200,000 per user, 2,000,000 per tenant | [token budgets](ai.md#token-budgets) |
 
 ## Choose a model that calls tools
 

@@ -10,7 +10,7 @@ Ordinary ASP.NET Core configuration: `appsettings.json`, or environment variable
 | `Osfx:Auth:Audience` | none | This API's name in those tokens. Required with `Authority` |
 | `Osfx:Auth:RoleClaim` | none | Where the provider puts roles, e.g. `realm_access.roles` |
 | `Osfx:Auth:AllowHttpAuthority` | `false` | Allows a provider without HTTPS. Local development only |
-| `Osfx:Tools:MaxResultBytes` | `100000` | The most a [tool](../guide/tools.md) may answer. A larger answer is refused as `result_too_large` |
+| `Osfx:Tools:MaxResultBytes` | `100000` | The most a [tool](../guide/tools.md) may answer. A larger answer is refused as `result_too_large`, or left out when it answers a change that succeeded |
 | `Osfx:Identity:ChangeEmailUrl` | none | Your front end's page that finishes an [email change](../guide/authentication.md#change-email). Setting it adds the change-email endpoints |
 | `Osfx:Identity:ConfirmEmailUrl` | none | Your front end's confirmation page. Setting it requires [confirmed emails](../guide/authentication.md#email-confirmation) |
 | `Osfx:Identity:PasskeyDomain` | none | Turns on [passkeys](../guide/authentication.md#passkeys) for this domain |

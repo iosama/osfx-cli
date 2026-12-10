@@ -85,4 +85,4 @@ Assert.Equal(404, result.Status);
 - A tool can't have a rate limit policy, a request timeout or `RequireHost`, because a call would skip it: the app says so when tools are first listed. Write a separate tool-only class for that operation.
 - A tool-only class has no route, so it can't use `[TenantFromRoute]`. An endpoint's tool can: the tenant is then one of its inputs, and its `tenant` policy is checked at the call, so the tool is listed to every signed-in caller. The general per-caller rate limit counts each call.
 - A tool takes no file, form, header or `Secret<T>` (OSFX033).
-- The whole answer goes to the model, so one over 100,000 bytes (`Osfx:Tools:MaxResultBytes`) is refused as `result_too_large`. Return a [page](domain-and-data.md).
+- The whole answer goes to the model, so one over 100,000 bytes (`Osfx:Tools:MaxResultBytes`) is refused as `result_too_large`. A change that succeeded still answers with its status, saying the answer was left out, so the agent doesn't make it again. Return a [page](domain-and-data.md).

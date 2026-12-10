@@ -2,6 +2,27 @@
 
 Osfx is a preview, so the API can change between versions. The [GitHub releases](https://github.com/iosama/osfx-cli/releases) are the full record. This page lists them, with the notes that were written. A NuGet.org version is never replaced: a bad release is unlisted and a newer one follows.
 
+## 0.6.9-preview (2026-12-10)
+
+**Added**
+
+- osfx add ai and the new Osfx.Ai package give an app IChatClient, with Foundry Local on your machine and Microsoft Foundry when deployed.
+- in-app agents. osfx add agents and osfx make:agent give an app an AG-UI endpoint that uses your [Tool] endpoints as the signed-in user and asks before it changes anything.
+- search by meaning (`osfx add search`, `ISearchIndex` over Qdrant) and daily token budgets per user and tenant for model calls.
+- Agent Auth (preview of a draft protocol): `osfx add agent-auth` lets an agent register its own key and, once your user approves it, call your [Tool] endpoints as that user.
+
+**Changed**
+
+- `osfx add ai` runs `qwen2.5-0.5b` locally, a model of about 0.5 GB that can call tools.
+
+**Fixed**
+
+- the list of tools, over MCP too, no longer includes a tool whose role or inline authorization rule the user doesn't pass.
+- `osfx add` works from the app's root folder without `--project`, as the `make:` commands do.
+- a read tool marked `Approval = User` is no longer offered over MCP, a change whose answer is too large still reports success, a null `idempotency_key` or route value is no longer sent as the text "null", OSFX033 finds `Secret<T>` in a record declared outside the tool class, and the `make:feature --tool-only` test names the right tool.
+- a tool's input schema gives each argument one type, so a required string no longer says it may be null and a number no longer says it may be a string.
+- `osfx new --without webhooks` no longer drops messaging too.
+
 ## 0.5.22-preview (2026-12-10)
 
 **Added**

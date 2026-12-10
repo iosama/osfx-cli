@@ -55,7 +55,7 @@ The name is letters and digits, starting with a capital. It won't write into a f
 
 In a modular monolith, add `--project src/Shop.Core` (the module that owns the data).
 
-Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy` or `mcp` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks` and `tenancy` the migration for their tables. See [choosing batteries](../guide/modules.md). Not in a [modular monolith](../guide/structures.md#not-yet) yet.
+Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai` or `agents` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks`, `tenancy` and `agents` the migration for their tables. See [choosing batteries](../guide/modules.md). Not in a [modular monolith](../guide/structures.md#not-yet) yet.
 
 | Option | Default |
 |---|---|
@@ -95,6 +95,10 @@ Creates a [message handler](../guide/messaging.md) in `Features/<Area>/`, plus a
 ## `osfx make:factory <Entity>`, `make:seeder <Name>`
 
 Fake data. See [factories and seeders](../guide/testing.md#fake-data-and-seeders). `make:factory` adds the Bogus package if the project lacks it.
+
+## `osfx make:agent <Area>/<ClassName>`
+
+Creates an [agent](../guide/agents-in-app.md): a `POST` endpoint that runs a model with your `[Tool]` classes, and a failing test. `--route`, `--access` (`authenticated`, `anyone` or a policy name) and `--no-test` work as in `make:feature`.
 
 ## `osfx make:job <Name>`
 

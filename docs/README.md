@@ -23,6 +23,8 @@ New here? Do [Getting started](getting-started.md); it takes you from nothing to
 | Run a process that waits for events and time | [Workflows](guide/workflows.md) |
 | Call your users' URLs, or accept someone's webhooks | [Webhooks](guide/webhooks.md) |
 | Let AI agents call your API | [Tools](guide/tools.md) |
+| Call a model from your app | [AI models](guide/ai.md) |
+| Give your app an agent that uses your tools | [Agents in your app](guide/agents-in-app.md) |
 | Push live events to browsers | [Broadcasting](guide/broadcasting.md) |
 | Test | [Testing](guide/testing.md) |
 | Use Claude Code, Codex, Copilot or another coding agent | [Coding agents](guide/agents.md) |

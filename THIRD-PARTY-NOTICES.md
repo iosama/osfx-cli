@@ -14,8 +14,10 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 | Aspire.Hosting.Valkey | 17.0.1 | MIT |
 | Aspire.Hosting.Yarp | 17.0.1 | MIT |
 | Aspire.Npgsql.EntityFrameworkCore.PostgreSQL | 17.0.1 | MIT |
+| AGUI.Server | 1.0.1 | MIT |
 | Aspire.StackExchange.Redis.DistributedCaching | 17.0.1 | MIT |
 | AWSSDK.S3 | 4.1.4 | Apache-2.0 |
+| Azure.Identity | 1.21.0 | MIT |
 | Bogus | 35.6.5 | MIT |
 | Cronos | 0.13.0 | MIT |
 | FastIDs.TypeId | 1.2.1 | Apache-2.0 |
@@ -41,6 +43,8 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 | Microsoft.Extensions.ServiceDiscovery | 11.0.1 | MIT |
 | Microsoft.Kiota.Bundle | 2.2.0 | MIT |
 | ModelContextProtocol.AspNetCore | 2.4.1 | Apache-2.0 |
+| Microsoft.Extensions.AI | 11.0.1 | MIT |
+| Microsoft.Extensions.AI.OpenAI | 11.0.1 | MIT |
 | Microsoft.NET.Test.Sdk | 18.12.0 | MIT |
 | Nerdbank.GitVersioning | 3.7.115 | MIT |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 11.0.0 | PostgreSQL |

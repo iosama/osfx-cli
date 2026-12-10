@@ -23,6 +23,10 @@ Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc94
 | `unique_conflict` | 409 | Already exists |
 | `unsupported_media_type` | 415 | Send JSON |
 | `rate_limited` | 429 | Wait for `Retry-After` seconds |
+| `approval_not_pending` | 409 | The approvals sent to an [agent](../guide/agents-in-app.md) aren't the ones it is waiting for |
+| `thread_too_long` | 409 | An agent conversation reached its size limit: start a new one |
+| `message_invalid` | 400 | A message to an agent is empty or over 10,000 characters |
+| `ai_unavailable` | 503 | The feature needs a [model](../guide/ai.md) and none is configured |
 | `result_too_large` | 422 | A [tool](../guide/tools.md) answered more than a model should read: ask for less |
 | `server_error` | 500 | A bug or outage; quote the `traceId` |
 | `unavailable` | 503 | A dependency is down |

@@ -14,6 +14,8 @@ An Osfx app takes only the batteries it needs. A service that never sends mail h
 | `messaging` | Work after the request with a transactional outbox (Wolverine); the base for workflows and webhooks | [Messaging](messaging.md) |
 | `webhooks` | Signed, retried webhooks to your users' URLs; verifying received ones. Needs `messaging`, which it adds | [Webhooks](webhooks.md) |
 | `jobs` | Scheduled jobs (cron), run once across instances | [Jobs](jobs.md) |
+| `ai` | A chat model: Foundry Local on your machine, Microsoft Foundry when deployed | [AI models](ai.md) |
+| `agents` | In-app agents that use your tools and ask before a change (brings `ai`) | [Agents in your app](agents-in-app.md) |
 | `mcp` | Your `[Tool]` endpoints for AI agents, over the Model Context Protocol | [Tools](tools.md) |
 | `tenancy` | Organisations with members, roles and invitations; every query kept to the current tenant. Not in the defaults | [Tenancy](tenancy.md) |
 

@@ -36,6 +36,7 @@ Build errors starting `OSFX` say their own fix; the [rule list](reference/analyz
 | `429` in a load test | [Rate limits](guide/security.md#rate-limits) |
 | Everyone shares one rate limit in production | Configure forwarded headers for your proxy |
 | Signed out after a deploy, or at random with several instances | Share the data protection keys |
+| A webhook endpoint is disabled: "The signing secret can no longer be read" | The data protection keys changed. [Keep the keys](guide/webhooks.md#keep-the-keys); the owner registers the endpoint again |
 
 ## Aspire
 

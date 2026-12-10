@@ -82,6 +82,20 @@ A customer controls the URL, so it must not be able to aim your server at your d
 
 `WebhookUrl.Problem` refuses such URLs when they are registered, with a message to show the user. In Development and Testing both checks relax so you can send to `localhost`; elsewhere `Osfx:Webhooks:AllowPrivateNetworks=true` is the only way to allow it, for example for services inside your own cluster.
 
+## Keep the keys
+
+Each endpoint's secret is stored encrypted with ASP.NET Core [Data Protection](https://learn.microsoft.com/aspnet/core/security/data-protection/configuration/overview) keys. By default those keys live in a folder on the machine that made them, so a second instance, or a redeploy that loses the folder, cannot read the stored secrets. Before production, keep the keys somewhere shared and lasting:
+
+```csharp
+builder.Services.AddDataProtection()
+    .SetApplicationName("shop")           // the same on every instance
+    .PersistKeysToDbContext<AppDb>();     // or a shared folder, Redis, blob storage
+```
+
+`PersistKeysToDbContext` needs the `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` package and a `DbSet<DataProtectionKey>`. Keys stored in the same database as the secrets protect little if the database leaks; where that matters, add `ProtectKeysWith...` (a certificate or a key vault).
+
+If the keys are lost, Osfx can't sign for the affected endpoints. It disables each one with the reason "The signing secret can no longer be read…", tells its owner through `IWebhookDisabledHandler`, and the owner registers the endpoint again to get a new secret. The receiver was shown the old one only once. In Production the app also logs a warning at startup when the keys are in the default place.
+
 ## Receive
 
 ```csharp

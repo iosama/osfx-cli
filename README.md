@@ -49,7 +49,7 @@ curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/scripts/instal
 Use the osfx-new skill to set up Osfx and create my first app.
 
 - If `osfx` isn't installed, install it as the skill says.
-- Ask me for the app name and which batteries I want (identity, cache, files, mail, messaging, webhooks, jobs, tenancy), then run `osfx new` with those options as arguments.
+- Ask me for the app name and which batteries I want (identity, cache, files, mail, messaging, webhooks, jobs, tenancy, ai, search, mcp), then run `osfx new` with those options as arguments.
 - Run `osfx check` until it prints "osfx check: ok".
 - Then tell me how to run the app, and use the osfx skill for every change after that.
 ```
@@ -75,9 +75,23 @@ Pick what you need: `osfx new --with cache,jobs`, or `osfx add mail` later.
 | **API** | [Validation](docs/guide/endpoints.md), [typed errors and OpenAPI](docs/guide/results-and-errors.md) |
 | **Data** | [EF Core, Postgres, migrations, pagination](docs/guide/domain-and-data.md) |
 | **Background** | [Messaging with an outbox](docs/guide/messaging.md), [jobs](docs/guide/jobs.md), [workflows](docs/guide/workflows.md) |
+| **AI** | [Your endpoints as agent tools](docs/guide/tools.md) over MCP, [Agent Auth](docs/guide/agent-auth.md) (preview of a draft protocol), [models with token budgets](docs/guide/ai.md), [in-app agents that ask before a change](docs/guide/agents-in-app.md), [search by meaning](docs/guide/search.md) |
 | **Services** | [Cache](docs/guide/caching.md), [files](docs/guide/files.md), [mail](docs/guide/mail.md), [webhooks](docs/guide/webhooks.md), [live events](docs/guide/broadcasting.md) |
 | **SaaS** | [Multi-tenancy](docs/guide/tenancy.md), [operator console](docs/guide/operator.md) |
 | **Dev** | [Aspire](docs/guide/aspire.md), [in-memory testing](docs/guide/testing.md), [React app](docs/guide/frontend.md) |
+
+## Agents are just another caller
+
+Mark an endpoint with `[Tool]`, and an AI agent can call it under the same sign-in, ownership and tenant rules as your user:
+
+```csharp
+[Endpoint("DELETE", "/projects/{id}")]
+[Access("tenant:admin")]
+[Tool("Delete one project by id.", Approval = ToolApproval.Client)]
+public static class DeleteProject
+```
+
+Serve it to MCP clients (`osfx add mcp`), or let each agent register its own key and have your user approve what it may do (`osfx add agent-auth`).
 
 ## Status
 

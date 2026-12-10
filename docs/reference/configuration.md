@@ -6,6 +6,12 @@ Ordinary ASP.NET Core configuration: `appsettings.json`, or environment variable
 
 | Key | Default | What |
 |---|---|---|
+| `Osfx:AgentAuth:ApprovalUrl` | none | Your page where users approve [agents](../guide/agent-auth.md). Without it no agent can register |
+| `Osfx:AgentAuth:Issuer` | none | The app's public address, for [Agent Auth](../guide/agent-auth.md). Required outside Development |
+| `Osfx:AgentAuth:ListCapabilitiesPublicly` | `false` | Lists every capability's name and description to anyone |
+| `Osfx:AgentAuth:SessionMinutes` | `60` | Idle time before an agent expires |
+| `Osfx:AgentAuth:MaxHours` | `24` | Longest an agent stays active before it has to come back |
+| `Osfx:AgentAuth:AbsoluteDays` | `30` | When an agent is revoked for good |
 | `Osfx:Auth:Authority` | none | An OpenID Connect issuer URL. Setting it accepts bearer tokens |
 | `Osfx:Auth:Audience` | none | This API's name in those tokens. Required with `Authority` |
 | `Osfx:Auth:RoleClaim` | none | Where the provider puts roles, e.g. `realm_access.roles` |

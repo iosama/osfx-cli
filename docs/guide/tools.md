@@ -57,14 +57,18 @@ A caller is listed only the tools its `[Access]` allows, and calling one checks 
 
 With `Osfx:Auth:Authority` set, a client without a token is answered with where to get one: the `WWW-Authenticate` header points to `/.well-known/oauth-protected-resource/mcp` ([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)), which names your provider. Registering the client with the provider is the provider's job.
 
+## Agents with their own identity
+
+MCP clients act with a token from your identity provider. To have each agent register its own key and be approved by your user, with limits and its own off switch, add [Agent Auth](agent-auth.md). It offers the same tools.
+
 ## Calls that change something
 
 A tool that writes (an endpoint that isn't GET) must say who confirms the call:
 
 | `Approval` | Meaning |
 |---|---|
-| `ToolApproval.Client` | Offered over MCP and marked destructive. The client asks its user. **Osfx can't enforce that it does**, so offer only what you accept being called |
-| `ToolApproval.User` | Your own app's user confirms. Not offered over MCP |
+| `ToolApproval.Client` | Offered over MCP and marked destructive. The client asks its user. **Osfx can't enforce that it does**, so offer only what you accept being called. Also offered over [Agent Auth](agent-auth.md), where your user approves it first |
+| `ToolApproval.User` | Your own app's user confirms. Not offered over MCP or Agent Auth |
 
 ## Retries
 

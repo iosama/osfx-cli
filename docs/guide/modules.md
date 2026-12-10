@@ -18,6 +18,7 @@ An Osfx app takes only the batteries it needs. A service that never sends mail h
 | `search` | Find text by meaning, in Qdrant (brings `ai`) | [Search](search.md) |
 | `agents` | In-app agents that use your tools and ask before a change (brings `ai`) | [Agents in your app](agents-in-app.md) |
 | `mcp` | Your `[Tool]` endpoints for AI agents, over the Model Context Protocol | [Tools](tools.md) |
+| `agent-auth` | Agents with their own revocable keys, approved by your user. Needs `identity` | [Agent Auth](agent-auth.md) |
 | `tenancy` | Organisations with members, roles and invitations; every query kept to the current tenant. Not in the defaults | [Tenancy](tenancy.md) |
 
 Everything else (endpoints, validation, errors, OpenAPI, data) is always there.

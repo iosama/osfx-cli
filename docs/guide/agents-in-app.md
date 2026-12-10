@@ -56,7 +56,7 @@ A new message instead of an answer means no.
 
 ## Conversations
 
-The server keeps them, one per user, tenant and `threadId`, in your database. Add a migration after `osfx add agents`. A conversation survives a restart, and deleting an account deletes its conversations. A client sends only the new message: it can't rewrite what was said.
+The server keeps them, one per user, tenant and `threadId`, in your database. Add a migration after `osfx add agents`. A conversation survives a restart, and deleting an account deletes its conversations. A client sends only the new message: it can't rewrite what was said. A conversation takes one message at a time: another sent while the agent is answering gets 409 `agent_busy`.
 
 ## Limits
 

@@ -19,6 +19,7 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 | AWSSDK.S3 | 4.1.4 | Apache-2.0 |
 | Azure.Identity | 1.21.0 | MIT |
 | Bogus | 35.6.5 | MIT |
+| BouncyCastle.Cryptography | 2.7.0 | MIT |
 | Cronos | 0.13.0 | MIT |
 | FastIDs.TypeId | 1.2.1 | Apache-2.0 |
 | FastIDs.TypeId.Serialization.SystemTextJson | 1.1.1 | Apache-2.0 |

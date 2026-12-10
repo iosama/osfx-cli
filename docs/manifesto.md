@@ -14,4 +14,6 @@
 
 **Written for people and agents.** Conventions that are few, written down and checked by the compiler help whoever writes the code, including a coding agent.
 
+**An agent is just another caller.** Letting AI use your API shouldn't mean writing it twice, or trusting a prompt to keep data apart.
+
 **What we won't do.** No repositories over EF Core, no mediator, no layered project set to fill in. No hiding the platform.

@@ -22,7 +22,7 @@ public static class SummarizeNote
 }
 ```
 
-Your code sees only `IChatClient`, so the model behind it can change without a code change. Calls are logged and traced.
+Your code sees only `IChatClient`, so the model behind it can change without a code change. Calls are logged and traced under the `Osfx` source, which the service defaults already export, without what was asked or answered.
 
 Treat what a model answers as input from a stranger: validate it before you act on it, and never let it decide who may see what.
 
@@ -82,7 +82,7 @@ builder.AddOsfxAiBudget<AppDb>();   // AddOsfxAgents<AppDb>() already does this
 model.MapOsfxAiBudget();            // in OnModelCreating, then add a migration; MapOsfxAgents() already does this
 ```
 
-Every call to `IChatClient` made for a signed-in user or inside a tenant counts, including each round of an agent's tools. The count is in your database, so all instances share it. When nothing is left, the call is not made and the request answers 429 `ai_budget_spent`, with `Retry-After` until midnight UTC.
+Every call to `IChatClient` or the embedding generator made for a signed-in user or inside a tenant counts, including each round of an agent's tools. The count is in your database, so all instances share it. When nothing is left, the call is not made and the request answers 429 `ai_budget_spent`, with `Retry-After` until midnight UTC.
 
 The limits are 200,000 tokens per user and 2,000,000 per tenant a day, set with [`Osfx:Ai:Budget:*`](../reference/configuration.md). The check is made before a call, so the last one can go over, and calls running at the same moment can each pass it. A server that reports no usage is counted by length, about four characters a token. Work with no user and no tenant, such as a scheduled job, isn't limited.
 

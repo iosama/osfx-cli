@@ -20,7 +20,8 @@ The `osfx` tool and the Osfx packages are public. No login is needed.
    A version ending `-daily` is a contributor build from a private feed. If its restore fails with `NU1101` or 401, tell the user to run the daily setup in CONTRIBUTING.md of https://github.com/iosama/osfx-cli. Never print, ask for or write their token.
 3. Ask the user for the app name, then these (or choose the default), before creating:
    - `--structure single|modular-monolith` (default `single`; modular puts each area in its own module with build-enforced boundaries).
-   - `--with cache,files,mail,messaging,webhooks,jobs,tenancy` and `--without identity` (token-only services). Identity can only be chosen now, not added later.
+   - `--with cache,files,mail,messaging,webhooks,jobs,tenancy,ai,search,mcp` and `--without identity` (token-only services). Identity can only be chosen now, not added later.
+   - `agents`, `agent-auth` and `operator` add tables: run `osfx add <battery>` after creating, not `--with`.
    - `--apphost project|file`.
 4. Create and check it; pass every option as an argument, not through prompts:
    ```bash

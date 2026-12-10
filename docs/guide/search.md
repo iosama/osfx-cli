@@ -55,7 +55,7 @@ To use another model, give the AppHost `ConnectionStrings:embedding`, written li
 
 Without `ConnectionStrings:search` the app runs and a search answers 503 `search_unavailable`; without a model it answers 503 `ai_unavailable`.
 
-Embeddings don't count against [token budgets](ai.md#token-budgets), so limit how often users can search or save.
+In an app with [token budgets](ai.md#token-budgets), searching and saving count against them. A spent budget refuses a search (429 `ai_budget_spent`) but never a save, so nothing is lost; limit how often users can save.
 
 ## Testing
 

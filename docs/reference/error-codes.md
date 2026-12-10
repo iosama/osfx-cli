@@ -23,8 +23,11 @@ Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc94
 | `unique_conflict` | 409 | Already exists |
 | `unsupported_media_type` | 415 | Send JSON |
 | `rate_limited` | 429 | Wait for `Retry-After` seconds |
+| `agent_passkey_required` | 403 | Approving an [agent](../guide/agent-auth.md) that changes data takes a passkey |
+| `agent_proof_failed` | 403 | The passkey or password given to approve an [agent](../guide/agent-auth.md) wasn't accepted |
 | `approval_not_pending` | 409 | The approvals sent to an [agent](../guide/agents-in-app.md) aren't the ones it is waiting for |
 | `thread_too_long` | 409 | An agent conversation reached its size limit: start a new one |
+| `agent_busy` | 409 | The agent is still answering in this conversation: send it again after |
 | `message_invalid` | 400 | A message to an agent is empty or over 10,000 characters |
 | `ai_budget_spent` | 429 | The user or tenant has used the day's [model tokens](../guide/ai.md#token-budgets) |
 | `search_unavailable` | 503 | [Search](../guide/search.md) has no Qdrant configured |
@@ -48,3 +51,5 @@ These arrive as `?error=` on your `returnUrl`:
 `[Idempotent]` endpoints add `idempotency_key_required` and `idempotency_key_invalid` (400), `idempotency_in_progress` and `idempotency_applied` (409) and `idempotency_key_reused` (422): see [safe retries](../guide/results-and-errors.md#safe-retries-idempotency-keys).
 
 Your own codes (from `Problem.Conflict("hold_expired", ...)` and so on) appear in the OpenAPI document per operation; see [Results and errors](../guide/results-and-errors.md).
+
+The protocol endpoints under `/agent-auth/` answer `{"error": "...", "message": "..."}` with the codes of the [Agent Auth specification](https://agentauthprotocol.com), not Problem Details.

@@ -32,3 +32,6 @@
 | OSFX028 | `[Endpoint]` in the API project of a modular monolith | Move it into a module's `Features/` |
 | OSFX029 | `Configure` on an endpoint isn't `public static void Configure(RouteHandlerBuilder endpoint)` | Fix the signature |
 | OSFX030 | `Configure` calls `AllowAnonymous` or `RequireAuthorization` | Change `[Access]` instead |
+| OSFX031 | A `[Tool]` that isn't GET states no `Approval` | `Approval = ToolApproval.User` or `.Client` |
+| OSFX032 | A `[Tool]` that writes is `[Access(Access.Anyone)]` | Require sign-in, or remove `[Tool]` |
+| OSFX033 | A `[Tool]` takes a file, form, header or `Secret<T>` | Remove it or `[Tool]` |

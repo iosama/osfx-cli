@@ -34,6 +34,9 @@ All rules are build errors. Each message is one line that names the fix. OSFX002
 | OSFX028 | An `[Endpoint]` class in the API project of a modular monolith | Move it to a module's `Features/` folder |
 | OSFX029 | An endpoint's `Configure` isn't `public static void Configure(RouteHandlerBuilder endpoint)` | [Fix the signature](../guide/endpoints.md#minimal-api-features) |
 | OSFX030 | An endpoint's `Configure` calls `AllowAnonymous` or `RequireAuthorization` | Change `[Access]` instead |
+| OSFX031 | A `[Tool]` endpoint that isn't GET states no `Approval` | Set `ToolApproval.User` or `ToolApproval.Client` |
+| OSFX032 | A `[Tool]` that changes data is `[Access(Access.Anyone)]` | Require sign-in, or remove `[Tool]` |
+| OSFX033 | A `[Tool]` takes a file, form, header or secret | Remove the parameter or `[Tool]` |
 
 ## Suppressing
 

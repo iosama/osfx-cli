@@ -55,7 +55,7 @@ The name is letters and digits, starting with a capital. It won't write into a f
 
 In a modular monolith, add `--project src/Shop.Core` (the module that owns the data).
 
-Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs` or `tenancy` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks` and `tenancy` the migration for their tables. See [choosing batteries](../guide/modules.md). Not in a [modular monolith](../guide/structures.md#not-yet) yet.
+Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy` or `mcp` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks` and `tenancy` the migration for their tables. See [choosing batteries](../guide/modules.md). Not in a [modular monolith](../guide/structures.md#not-yet) yet.
 
 | Option | Default |
 |---|---|
@@ -83,6 +83,8 @@ Creates `Features/<Area>/<ClassName>.cs`, plus a failing test in `<App>.Tests` i
 | `--route` | `/<area>`; Show/Get/Update/Delete add `/{id:guid}`, or `/{id}` with the entity's typed id when it has `[TypedId]` (`Posts` → `PostId`); other verbs add `/<class-name>` |
 | `--access` | `authenticated` (or `anyone`, or a policy name) |
 | `--no-test` | Skip the test file |
+| `--tool` | Also mark it a [tool](../guide/tools.md) for AI agents |
+| `--tool-only` | A tool with no HTTP endpoint |
 
 It refuses to overwrite an existing file or reuse a method and route that's already taken.
 

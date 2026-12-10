@@ -23,6 +23,7 @@ Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc94
 | `unique_conflict` | 409 | Already exists |
 | `unsupported_media_type` | 415 | Send JSON |
 | `rate_limited` | 429 | Wait for `Retry-After` seconds |
+| `result_too_large` | 422 | A [tool](../guide/tools.md) answered more than a model should read: ask for less |
 | `server_error` | 500 | A bug or outage; quote the `traceId` |
 | `unavailable` | 503 | A dependency is down |
 

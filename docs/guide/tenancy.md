@@ -110,7 +110,7 @@ A shop's menu, a public booking page: the caller doesn't belong to the tenant, s
 public static class ShowMenu { /* queries see this shop's rows; inserts get its id */ }
 ```
 
-An unknown, deleted or suspended tenant is a `404` (`tenant_not_found`). **Every caller the endpoint allows sees what it reads in that tenant**, so return only what is meant for them, and keep a customer's own rows `IOwned` and read through `.OwnedBy(user)`.
+An unknown, deleted or suspended tenant is a `404` (`tenant_not_found`). With `[Access("tenant")]` or a role, only members of the named tenant get in. **Every caller the endpoint allows sees what it reads in that tenant**, so return only what is meant for them, and keep a customer's own rows `IOwned` and read through `.OwnedBy(user)`.
 
 OSFX025 looks only inside endpoint classes. A query moved into a helper class isn't checked.
 

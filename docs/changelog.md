@@ -2,6 +2,16 @@
 
 Osfx is a preview, so the API can change between versions. The [GitHub releases](https://github.com/iosama/osfx-cli/releases) are the full record. This page lists them, with the notes that were written. A NuGet.org version is never replaced: a bad release is unlisted and a newer one follows.
 
+## 0.5.17-preview (2026-12-10)
+
+**Added**
+
+- Production logs a startup warning when webhook secrets depend on data protection keys kept in the default place.
+
+**Fixed**
+
+- A webhook endpoint whose secret can no longer be decrypted, for example after the data protection keys changed, is now disabled with a reason and its owner is told, instead of every delivery failing.
+
 ## 0.5.16-preview (2026-12-09)
 
 **Added**

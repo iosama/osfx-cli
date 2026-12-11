@@ -2,6 +2,31 @@
 
 Osfx is a preview, so the API can change between versions. The [GitHub releases](https://github.com/iosama/osfx-cli/releases) are the full record. This page lists them, with the notes that were written. A NuGet.org version is never replaced: a bad release is unlisted and a newer one follows.
 
+## 0.6.21-preview (2026-12-11)
+
+**Added**
+
+- New web apps get `web/AGENTS.md` and agent skills for their components.
+- New web apps ask before removing something, and cache each organisation's data apart.
+- `osfx make:feature`, `make:handler` and `make:agent` warn when the folder has the same name as one of your types.
+- `osfx add api-keys` lets a tenant's servers and scripts call the endpoints you mark `[ApiKey("scope")]`, with keys its managers make and revoke
+- Receive webhooks with `osfx make:webhook`: a signed endpoint whose events are each handled once, through the messaging outbox.
+- Web apps made with `osfx new --frontend react` have an approval page and a list of connected agents for Agent Auth.
+
+**Changed**
+
+- New web apps and operator consoles keep the same local address on every `aspire run`, and `pnpm e2e` finds it without `BASE_URL`.
+- New web apps use shadcn/ui on UI SDK (beta), or on Base UI with `--ui base-ui`, in a sidebar layout with a setup checklist.
+- Forms in new web apps show the API's message under the field it is about.
+
+**Fixed**
+
+- `osfx make:migration` now warns when the new migration can lose data.
+- In new web apps and operator consoles, a page that can't load shows the error and a way to try again, not an empty list.
+- `shadcn add` in a new web app now writes components into `web/src`.
+- Cancelling an invitation or removing a passkey in a new web app no longer ignores a failure.
+- In new web apps, signing in with another provider now returns to the page you were heading to.
+
 ## 0.6.9-preview (2026-12-10)
 
 **Added**

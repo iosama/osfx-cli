@@ -78,6 +78,8 @@ To read the tenant or role, take `ITenantContext` (`Id`, `Slug`, `Role`, `HasRol
 
 ## API keys and service tokens
 
+For keys your customers make and revoke themselves, use the [API keys battery](api-keys.md). The below is for a machine identity of your own, such as a service token.
+
 A key acts for one tenant but is no member of it. Authenticate it with your own scheme, giving the principal a name identifier of its own, then say what it may do:
 
 ```csharp

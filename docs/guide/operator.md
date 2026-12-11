@@ -78,7 +78,7 @@ Sometimes an operator has to see what a customer sees. A **support session** let
 
 ## The operator console
 
-In an app made with `osfx new --frontend react --with tenancy`, `osfx add operator` also writes **`operator/`**, a second React app, and gives the AppHost a second gateway (`operator-gateway`), so it has an address of its own that the tenants' app can't reach. Then `osfx client` (it generates the client for both apps) and `aspire run`.
+In an app made with `osfx new --frontend react --with tenancy`, `osfx add operator` also writes **`operator/`**, a second React app, and gives the AppHost a second gateway (`operator-gateway`), so it has an address of its own that the tenants' app can't reach. It uses the same component library as `web/`. Then `osfx client` (it generates the client for both apps) and `aspire run`.
 
 - **Tenants:** search, a page at a time, **Suspend** / **Resume** and **Support**, each asking for a reason that goes to the audit log. Support opens the tenants' app inside the session.
 - **Usage:** per tenant, members, open invitations and the counts you registered.
@@ -86,4 +86,4 @@ In an app made with `osfx new --frontend react --with tenancy`, `osfx add operat
 - **Operations:** scheduled jobs and their last run; dead letters with Replay and Discard; webhook endpoints that are off, with Enable. A part the app doesn't have (no messaging, no webhooks) is left out.
 - **Audit log:** newest first, paged.
 - Signed in as someone who isn't an operator, it says so. While running locally the AppHost lists `operator@example.com` as an operator (register that address once); in production name the operators in `Osfx:Operator:Emails`.
-- `osfx check` checks both apps; `BASE_URL=<operator gateway> pnpm e2e` (in `operator/`) runs its browser tests: suspend and resume, the audit log, and a support session that opens the tenants' app.
+- `osfx check` checks both apps; `pnpm e2e` (in `operator/`) runs its browser tests against `aspire run`: suspend and resume, the audit log, and a support session that opens the tenants' app.

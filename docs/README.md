@@ -24,6 +24,7 @@ New here? Do [Getting started](getting-started.md); it takes you from nothing to
 | Call your users' URLs, or accept someone's webhooks | [Webhooks](guide/webhooks.md) |
 | Let AI agents call your API | [Tools](guide/tools.md) |
 | Let each agent have its own key, approved by your user | [Agent Auth](guide/agent-auth.md) |
+| Let a customer's servers call your API | [API keys](guide/api-keys.md) |
 | Call a model from your app | [AI models](guide/ai.md) |
 | Search your data by meaning | [Search](guide/search.md) |
 | Give your app an agent that uses your tools | [Agents in your app](guide/agents-in-app.md) |

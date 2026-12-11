@@ -23,6 +23,11 @@ Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc94
 | `unique_conflict` | 409 | Already exists |
 | `unsupported_media_type` | 415 | Send JSON |
 | `rate_limited` | 429 | Wait for `Retry-After` seconds |
+| `api_key_not_allowed` | 403 | This endpoint takes no [API key](../guide/api-keys.md) |
+| `api_key_scope` | 403 | The [API key](../guide/api-keys.md) lacks the endpoint's scope |
+| `api_key_limit` | 422 | The tenant has as many [API keys](../guide/api-keys.md) as it may |
+| `unknown_scope` | 422 | No endpoint takes a key with that scope |
+| `unknown_role` | 422 | Not one of the tenancy roles |
 | `agent_passkey_required` | 403 | Approving an [agent](../guide/agent-auth.md) that changes data takes a passkey |
 | `agent_proof_failed` | 403 | The passkey or password given to approve an [agent](../guide/agent-auth.md) wasn't accepted |
 | `approval_not_pending` | 409 | The approvals sent to an [agent](../guide/agents-in-app.md) aren't the ones it is waiting for |

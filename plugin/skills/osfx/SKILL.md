@@ -1,6 +1,6 @@
 ---
 name: osfx
-description: Build or change features in an Osfx app (ASP.NET Core 11 + EF Core 11, endpoints as static classes under Features/, the `osfx` CLI). Use when adding an endpoint, changing a feature, writing its tests, adding a battery (cache, files, mail, messaging, webhooks, jobs, tenancy, AI, agent auth), publishing or handling a message, or fixing an OSFX error (OSFX001-OSFX028). Not for other .NET apps.
+description: Build or change features in an Osfx app (ASP.NET Core 11 + EF Core 11, endpoints as static classes under Features/, the `osfx` CLI). Use when adding an endpoint, changing a feature, writing its tests, adding a battery (cache, files, mail, messaging, webhooks, jobs, tenancy, API keys, AI, agent auth), publishing or handling a message, or fixing an OSFX error (OSFX001-OSFX034). Not for other .NET apps.
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and the osfx CLI (dotnet tool Osfx.Cli). Works with any agent that can run shell commands.
 ---
@@ -59,14 +59,15 @@ public static class CreatePost           // static, one public static Handle (OS
 - Simple load-or-404: `Result<T>` (value or `Error`) and `.ToHttp()`.
 - A `POST` a client may retry: `[Idempotent]` on `Handle` (needs `AddOsfxIdempotency<AppDb>()` and `model.MapOsfxIdempotency()`). Make `SaveChanges` its last step. Kept 24 hours; change with `AddOsfxIdempotency<AppDb>(o => o.Retention = ...)`.
 - Agents call an endpoint marked `[Tool("what it does")]`, under its `[Access]`, ownership and tenant rules. Not GET: add `Approval = ToolApproval.User` (the app's user confirms) or `.Client` (offered over MCP) (OSFX031, 032). A class with `[Tool]` and no `[Endpoint]` is a tool only (`ReadOnly = true` if it changes nothing); `make:feature --tool` or `--tool-only`. Test with `app.CallTool(name, args, tenant, claims)`. No file, form, header or secret inputs (OSFX033). Serve with the `Osfx.Mcp` package: `builder.AddOsfxMcp();` and `app.MapOsfxMcp();` after `MapFeatures`. No tool on an endpoint with a rate limit policy or request timeout.
-- Outside agents with their own keys (Agent Auth, a draft): `osfx add agent-auth`, then set `Osfx:AgentAuth:ApprovalUrl`, `:Issuer` (production) and `Osfx:Identity:PasskeyDomain`, and build the approval page in the front end: `GET /agent-approvals/{code}`, then `POST` it with `{ approve, passkey }`. Show the agent's name, machine, reason, every capability and its limits; never approve without a click. It offers the same tools as MCP. A rule only a person may pass checks `user.HasClaim(c => c.Type == OsfxAgentAuth.AgentClaim)`. Don't write your own agent keys or endpoints.
+- Outside agents with their own keys (Agent Auth, a draft): `osfx add agent-auth`, then set `Osfx:AgentAuth:ApprovalUrl`, `:Issuer` (production) and `Osfx:Identity:PasskeyDomain`, and give users an approval page. The React web app has one (`/agents/approve`, which `osfx add agent-auth` points the AppHost at); another front end builds it: `GET /agent-approvals/{code}`, then `POST` it with `{ approve, passkey }`. Show the agent's name, machine, reason, every capability and its limits; never approve without a click. It offers the same tools as MCP. A rule only a person may pass checks `user.HasClaim(c => c.Type == OsfxAgentAuth.AgentClaim)`. Don't write your own agent keys or endpoints.
 - Calling a model: `osfx add ai`, then take `IChatClient` in `Handle` (`ConnectionStrings:chat`; none gives 503 `ai_unavailable`, `IAiAvailability.IsAvailable` says so). Treat its answer as untrusted input. Tests replace `IChatClient` in `TestApp.ConfigureServices`. Agents come with daily token budgets (429 `ai_budget_spent`); `AddOsfxAiBudget<AppDb>()` adds them to other calls.
 - Search by meaning: `osfx add search`, then `ISearchIndex.SaveAsync(index, id, text, owner)` where data changes and `FindAsync(index, query, owner: user.UserId())`. The tenant is applied for you; never take `owner` from the request.
 - In-app agent: `osfx add agents`, then `osfx make:agent Assistant/ProjectAssistant`. List its tools as `typeof(SomeTool)`; it runs them as the signed-in user, and anything but a GET waits for their approval. Pick a model that calls tools: the local default does, `Phi4Mini` in Foundry Local does not.
 - Your own Minimal API features: attributes on `Handle` become endpoint metadata (`[OutputCache]`, `[EnableCors("name")]`; register the services and middleware yourself). A filter for one endpoint is `[EndpointFilter<T>]` on the class; it runs after validation, in the order written. For all endpoints: `app.MapGroup("").AddEndpointFilter<T>().MapFeatures()`. Builder-only features (`Accepts<T>()`, `WithOrder()`, `RequireHost()`, `WithMetadata()`): `public static void Configure(RouteHandlerBuilder endpoint)` on the class (OSFX029); it may not call `AllowAnonymous` or `RequireAuthorization` (OSFX030).
 - Versions are in the route (`/v2/...`, a new class); mark the old `Handle` `[Deprecated("yyyy-MM-dd", Sunset = ...)]`. A common prefix is `[assembly: RoutePrefix("/api")]`, never typed into routes.
+- Another sender's webhooks: `osfx make:webhook <Source>` (signature check, once per event, handler, test). Do the work in the handler, never in the endpoint.
 - Fake data: `osfx make:factory <Entity>` (Bogus), used in tests and seeders. Development data: `osfx make:seeder <Name>` + `builder.AddOsfxSeeder<Name>()`; it runs every start, so return early if present.
-- Batteries: an app has only what it needs. Add one with `osfx add cache|files|mail|broadcasting|messaging|webhooks|jobs|tenancy|ai|search|agents|mcp|agent-auth|operator` (package, `Program.cs` line, AppHost resource); identity is chosen at `osfx new` (`--without identity` for token-only services).
+- Batteries: an app has only what it needs. Add one with `osfx add cache|files|mail|broadcasting|messaging|webhooks|webhook-inbox|jobs|tenancy|api-keys|ai|search|agents|mcp|agent-auth|operator` (package, `Program.cs` line, AppHost resource); identity is chosen at `osfx new` (`--without identity` for token-only services).
 - Errors are one `Problem` schema in OpenAPI, with codes in `x-error-codes`; send numbers as JSON numbers.
 - OpenAPI lists codes from `Problem.X("code", ...)` written in `Handle`. For helpers, `Problem.From`, `ToHttp()` or variable codes, add `[Fails(409, "code")]` to `Handle` (OSFX016).
 - Throw only for bugs and outages, and only BCL exceptions. Defining and throwing your own exception type is OSFX011.
@@ -88,7 +89,7 @@ public static class CreatePost           // static, one public static Handle (OS
 - Query inside a loop is OSFX002. Load once: `db.Posts.Where(p => ids.Contains(p.Id))`, `Include`, or a `Select` projection.
 - Lazy loading is OSFX003. Project with `Select` or use `Include`.
 - Read-only queries: project to a `Response` record with `Select`, or use `AsNoTracking()`.
-- Schema changes: `osfx make:migration <Name> --project <App>`, then `osfx migrate:status`.
+- Schema changes: `osfx make:migration <Name> --project <App>`, then `osfx migrate:status`. If it warns that data can be lost, read the migration: for a rename, use `migrationBuilder.RenameColumn` instead of the drop and add.
 
 ## Tests
 
@@ -112,7 +113,7 @@ public static class CreatePost           // static, one public static Handle (OS
 | Messages and the outbox, dead letters | [references/messages.md](references/messages.md) |
 | Sagas, schedules, recurring jobs | [references/workflows-and-jobs.md](references/workflows-and-jobs.md) |
 | Outgoing and incoming webhooks | [references/webhooks.md](references/webhooks.md) |
-| Tenancy (`ITenanted`, `[Access("tenant")]`) | [references/tenancy.md](references/tenancy.md) |
+| Tenancy (`ITenanted`, `[Access("tenant")]`), and API keys (`[ApiKey]`) | [references/tenancy.md](references/tenancy.md) |
 | Operator API (`osfx add operator`: `/operator/*`, audit log) | [references/operator.md](references/operator.md) |
 | Sign-in, ownership, secrets, CORS, HTTPS | [references/identity-and-secrets.md](references/identity-and-secrets.md) |
 | The React web app in `web/`: generated client, typed errors, checks | [references/web-app.md](references/web-app.md) |

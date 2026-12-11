@@ -77,7 +77,7 @@ Pick what you need: `osfx new --with cache,jobs`, or `osfx add mail` later.
 | **Background** | [Messaging with an outbox](docs/guide/messaging.md), [jobs](docs/guide/jobs.md), [workflows](docs/guide/workflows.md) |
 | **AI** | [Your endpoints as agent tools](docs/guide/tools.md) over MCP, [Agent Auth](docs/guide/agent-auth.md) (preview of a draft protocol), [models with token budgets](docs/guide/ai.md), [in-app agents that ask before a change](docs/guide/agents-in-app.md), [search by meaning](docs/guide/search.md) |
 | **Services** | [Cache](docs/guide/caching.md), [files](docs/guide/files.md), [mail](docs/guide/mail.md), [webhooks](docs/guide/webhooks.md), [live events](docs/guide/broadcasting.md) |
-| **SaaS** | [Multi-tenancy](docs/guide/tenancy.md), [operator console](docs/guide/operator.md) |
+| **SaaS** | [Multi-tenancy](docs/guide/tenancy.md), [API keys](docs/guide/api-keys.md), [operator console](docs/guide/operator.md) |
 | **Dev** | [Aspire](docs/guide/aspire.md), [in-memory testing](docs/guide/testing.md), [React app](docs/guide/frontend.md) |
 
 ## Agents are just another caller

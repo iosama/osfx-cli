@@ -13,6 +13,7 @@ An Osfx app takes only the batteries it needs. A service that never sends mail h
 | `broadcasting` | Live events over server-sent events, shared through the cache | [Broadcasting](broadcasting.md) |
 | `messaging` | Work after the request with a transactional outbox (Wolverine); the base for workflows and webhooks | [Messaging](messaging.md) |
 | `webhooks` | Signed, retried webhooks to your users' URLs; verifying received ones. Needs `messaging`, which it adds | [Webhooks](webhooks.md) |
+| `webhook-inbox` | Take in other senders' webhooks, each event once. Needs `messaging`, which it adds | [Webhooks](webhooks.md#receive) |
 | `jobs` | Scheduled jobs (cron), run once across instances | [Jobs](jobs.md) |
 | `ai` | A chat model: Foundry Local on your machine, Microsoft Foundry when deployed | [AI models](ai.md) |
 | `search` | Find text by meaning, in Qdrant (brings `ai`) | [Search](search.md) |
@@ -20,6 +21,7 @@ An Osfx app takes only the batteries it needs. A service that never sends mail h
 | `mcp` | Your `[Tool]` endpoints for AI agents, over the Model Context Protocol | [Tools](tools.md) |
 | `agent-auth` | Agents with their own revocable keys, approved by your user. Needs `identity` | [Agent Auth](agent-auth.md) |
 | `tenancy` | Organisations with members, roles and invitations; every query kept to the current tenant. Not in the defaults | [Tenancy](tenancy.md) |
+| `api-keys` | Keys a tenant's machines call your `[ApiKey]` endpoints with. Needs `tenancy`, which it adds | [API keys](api-keys.md) |
 
 Everything else (endpoints, validation, errors, OpenAPI, data) is always there.
 

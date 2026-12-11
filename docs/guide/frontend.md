@@ -1,7 +1,7 @@
 # Web app (React)
 
 `osfx new Shop --frontend react` creates `web/` next to the API: [Vite+](https://viteplus.dev), React, TypeScript,
-[shadcn/ui](https://ui.shadcn.com) with Tailwind, TanStack Router and Query. It is optional; an API-only app stays the default.
+[shadcn/ui](https://ui.shadcn.com) on [UI SDK](https://ui-sdk.dev) with Tailwind, TanStack Router and Query. It is optional; an API-only app stays the default.
 
 What you get:
 
@@ -9,8 +9,38 @@ What you get:
 - **Register**, and an **account** page: change password, two-factor (QR code, confirm, recovery codes, turn off) and passkeys (add, list, remove).
 - **Forgot and reset password**, when the app has the [mail battery](mail.md) (without it the API has no such endpoints).
 - A signed-in guard on routes, a typed API client, and Playwright tests in `web/e2e`.
+- Signed-in pages in one frame, laid out like shadcn's `dashboard-01`: a sidebar (`src/layouts/app-shell.tsx`) and a header with the page's title, with a short setup checklist on the first page.
 
 New apps with a web app set `Osfx:Identity:PasskeyDomain` to `localhost`; change it to your domain before you deploy.
+
+## Data and forms
+
+- **Queries** use the options generated from the API. A tenant's queries take `headers: forTenant(slug)`, so one tenant's rows are never shown as another's.
+- **Forms** use [react-hook-form](https://react-hook-form.com). The API does the validating, and its message for a field appears under that field (`src/lib/form.ts`).
+- **Removing something** asks first (`ConfirmButton`), and recovery codes can be copied (`CopyOnce`).
+
+## The component library
+
+shadcn/ui components are source code in `web/src/components/ui`. Under them is UI SDK, which is in beta, so its version is pinned. For [Base UI](https://base-ui.com) instead:
+
+```bash
+osfx new Shop --frontend react --ui base-ui
+```
+
+The pages are the same; only the components differ. Add more with `pnpm dlx shadcn@4.24.1 add <name>` in `web/`. `pnpm run check` refuses imports from other component libraries (`no-restricted-imports` in `web/vite.config.ts`).
+
+## For coding agents
+
+`web/AGENTS.md` says how the web app is put together, and `web/CLAUDE.md` points to it. The app also gets two [skills](agents.md) in `.agents/skills` and `.claude/skills`:
+
+- `shadcn`: [shadcn's own skill](https://github.com/shadcn-ui/ui), pinned, and changed so that it runs nothing by itself.
+- `ui-sdk` (UI SDK apps): points to the skill and docs that ship with the installed version.
+
+`osfx agent update` refreshes them.
+
+## For agents
+
+Once the API has [Agent Auth](agent-auth.md) (`osfx add agent-auth`), `/agents/approve` is where an agent sends its user: it shows what is asked, with the limits and the organisation it will act in, and takes a passkey (or, for reads only, the password). The Account page lists connected agents, with an off switch. Until then there is nothing to see.
 
 ## For many organisations (B2B)
 
@@ -19,6 +49,7 @@ New apps with a web app set `Osfx:Identity:PasskeyDomain` to `localhost`; change
 - **Your organisations** (`/`): the ones you belong to with your role, a form to start one, and the invitations waiting for you.
 - **An organisation's pages** live under `/t/<slug>`: an overview, **Members** (everyone; managers change roles and remove people), and **Invitations** (managers only: invite by email, see and cancel open ones). The switcher in the sidebar moves between organisations. The slug is checked against your organisations before the page loads; a stranger's address goes home.
 - **Every call from those pages carries `X-Tenant: <slug>`**, so the API answers for that organisation only. Query keys include the slug, so one organisation's rows are never shown under another's.
+- **API keys:** once the API has them (`osfx add api-keys`), managers get a page to make, see and revoke [keys](api-keys.md).
 - **Role-gated navigation:** the sidebar shows only what your role may use. The roles and the manager role come from the API (`GET /tenants/roles`, from `options.Roles` and `options.ManagerRole`), so the app keeps no copy. It only hides things: the API refuses the rest.
 - **Invitations:** the email links to `/accept?token=...` (the AppHost sets `Osfx:Tenancy:AcceptUrl` to the gateway's address). Signed out, the person is sent to sign in or register and then back to the link. With the mail battery the app sends the email through `IMailer`; without it, the link is only logged by the API, as the [tenancy guide](tenancy.md) says.
 - **Tables** (`DataTable`, TanStack Table). Members and invitations come a page at a time from the API (`Paged<T>`: `?page=&pageSize=`, ten rows by default in the app); `DataTable` takes a `server` prop for that, and without it pages in the browser.
@@ -49,7 +80,8 @@ the API's cookies work with no CORS, and the cross-site check keeps protecting w
 - Published: `PublishWithStaticFiles(web)` builds the app and the gateway serves the files, with `index.html` for the app's own routes.
 - The gateway forwards headers, so `X-Tenant` reaches the API, and the browser's `Host`, so the API and dev server see the address the person typed.
 
-Under `aspire run` the gateway's address is the one to open (see the dashboard).
+Under `aspire run` the gateway's address is the one to open. Its port comes from the app's name and is set in the AppHost
+(`gateway.WithHostHttpsPort(...)`), so it is the same on every run; change the number there and in `web/playwright.config.ts`.
 
 ## The typed client
 
@@ -78,6 +110,15 @@ switch (problem.code) {
 }
 ```
 
+## When a call fails
+
+A query with nothing to show puts its error on the page, with **Try again** (`src/components/failed.tsx`), so a failed
+call never looks like an empty list. For that, a query function asks the SDK to throw:
+
+```ts
+queryFn: async () => (await tenantList({ throwOnError: true })).data,
+```
+
 ## What may the user do?
 
 `useCan()` reads `GET /auth/capabilities`, which lists every policy your endpoints name (`[Access("tenant:admin")]`) and
@@ -89,7 +130,7 @@ the server still checks every call.
 - `pnpm test` runs the unit tests (Vite+'s test runner, `src/**/*.test.ts`).
 - `osfx check` also runs the web app's `pnpm run check` (format, lint and types with Vite+). `pnpm exec vp check --fix` formats.
 - `web/e2e` holds Playwright tests: sign in, change password, two-factor, passkeys (a virtual authenticator), with mail password reset through Mailpit, and with tenancy two organisations and two people (switching, an invitation accepted from the email, each organisation keeping its own members).
-  Start the app with `aspire run`, then `BASE_URL=<the gateway's address> pnpm e2e` (plus `MAILPIT_URL=<Mailpit's address>` for the reset test).
+  Start the app with `aspire run`, then `pnpm e2e` (plus `MAILPIT_URL=<Mailpit's address>` for the reset test). `BASE_URL` points them somewhere else.
 
 ## Good to know
 

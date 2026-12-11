@@ -1,6 +1,6 @@
 # Coding agents
 
-Osfx ships one agent skill that works with any coding agent that supports [Agent Skills](https://agentskills.io): Claude Code, Codex, OpenCode, GitHub Copilot, Cursor and others. It tells the agent the loop (`osfx map`, `osfx make:feature`, `osfx check`), the shape of an endpoint, and the rules the build enforces. Detail is in files the agent reads only when the task needs it.
+Osfx ships an agent skill that works with any coding agent that supports [Agent Skills](https://agentskills.io): Claude Code, Codex, OpenCode, GitHub Copilot, Cursor and others. It tells the agent the loop (`osfx map`, `osfx make:feature`, `osfx check`), the shape of an endpoint, and the rules the build enforces. Detail is in files the agent reads only when the task needs it. An app with a [web app](frontend.md#for-coding-agents) also gets skills for its components.
 
 ## In an app
 

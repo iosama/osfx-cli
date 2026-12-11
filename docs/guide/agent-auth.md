@@ -24,7 +24,7 @@ app.MapOsfxAgentAuth();
 model.MapOsfxAgentAuth();
 ```
 
-Then say where your users approve, and turn on passkeys:
+In an app made with [`--frontend react`](frontend.md) that is all in development: the web app has the approval page and the list of connected agents, the gateway sends agents to the API, and `osfx add agent-auth` tells the AppHost where the page is. In production, or with your own front end, say where your users approve, and turn on passkeys:
 
 ```json
 {
@@ -35,7 +35,7 @@ Then say where your users approve, and turn on passkeys:
 }
 ```
 
-`Issuer` is the address agents use. In Development it is taken from the request; anywhere else Agent Auth answers 503 without it. It is an origin: `/.well-known/agent-configuration` and `/agent-auth/*` must reach the API there. Behind the gateway that `osfx new --frontend react` makes, which sends only `/api` to the API, add routes for those two, and use `/api/agent-approvals` from the page.
+`Issuer` is the address agents use. In Development it is taken from the request; anywhere else Agent Auth answers 503 without it. It is an origin: `/.well-known/agent-configuration` and `/agent-auth/*` must reach the API there. The gateway that `osfx new --frontend react` makes sends both there.
 
 ## What an agent may ask for
 
@@ -51,12 +51,12 @@ The operators are `max`, `min`, `in`, `not_in` and an exact value, on the tool's
 
 ## The approval page
 
-The agent shows its user a link to your `ApprovalUrl`, with `?code=XXXX-XXXX`. The page is part of your front end: the user signs in, sees what is asked, and says yes with their [passkey](authentication.md#passkeys).
+The agent shows its user a link to your `ApprovalUrl`, with `?code=XXXX-XXXX`. The page is part of your front end: the user signs in, sees what is asked, and says yes with their [passkey](authentication.md#passkeys). The React web app has it at `/agents/approve` (`web/src/pages/agents/approve.tsx`). To write your own:
 
 ```js
 const code = new URLSearchParams(location.search).get("code");
 const asked = await (await fetch(`/agent-approvals/${code}`)).json();
-// { agentName, hostName, reason, newHost, requiresPasskey, expiresInSeconds,
+// { agentName, hostName, reason, newHost, requiresPasskey, expiresInSeconds, tenant,
 //   capabilities: [{ name, description, changesData, allowed, constraints }] }
 
 // When the user presses Approve:
@@ -76,7 +76,7 @@ What is left out of `approve` is denied. Anything that changes data takes a pass
 
 ## Connected agents
 
-Give users a list and an off switch:
+Give users a list and an off switch. The React web app shows them on the Account page.
 
 | Request | Does |
 |---|---|

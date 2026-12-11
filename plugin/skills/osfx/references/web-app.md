@@ -1,17 +1,29 @@
 # The web app (`web/`, from `osfx new --frontend react`)
 
-React, TypeScript, Vite+ (`vp`), shadcn/ui and Tailwind, TanStack Router and Query. Only when the app has a `web/` folder.
+React, TypeScript, Vite+ (`vp`), shadcn/ui on UI SDK (or Base UI, `--ui base-ui`) and Tailwind, TanStack Router and Query. Only when the app has a `web/` folder. Read `web/AGENTS.md` first; for components, the `shadcn` skill.
 
 ## The client is generated, never edited
 
-- `web/openapi.json` is the API's own document. `web/src/api/gen/` (Hey API: SDK functions like `authLogin`, types like `AuthLoginData`) and `web/src/api/error-codes.ts` come from it.
+- `web/openapi.json` is the API's own document. `web/src/api/gen/` (Hey API: SDK functions like `authLogin`, types like `AuthLoginData`) and `web/src/api/error-codes.ts` come from it. The pages of batteries an app may not have (API keys, agents) call through `src/api/call.ts` instead, so the app builds either way.
 - **After changing an endpoint, run `osfx client`** from the repository root. The API's `ContractFile` test fails until `openapi.json` is current. Commit the changed files.
 - Call the SDK, not `fetch`: `const { data, error, response } = await authLogin({ body })`. `/api` and the `X-Tenant` header are set once in `src/api/runtime.ts` and `src/api/client.ts`.
 
 ## Errors
 
 - `error.code` is the API's code. `ProblemFor<"AuthLogin">` (from `error-codes.ts`) is a union with one member per code that operation returns: write a `switch (problem.code)` with a `never` default, so a code the API adds later fails `tsc`. See `src/pages/login.tsx`.
-- Invalid input: `error.errors` maps request field names to messages (`fieldErrors(error)`); show them beside the fields.
+- A failed call returns, or with `throwOnError: true` throws, an `ApiError` (`src/api/client.ts`): an `Error` carrying `code`, `detail` and `errors`.
+
+## Loading data
+
+- Use the generated options (`src/api/gen/@tanstack/react-query.gen`): `useQuery(tenantMembersOptions({ headers: forTenant(slug), query: { Page: page } }))`, and invalidate with the matching `...QueryKey({ headers: forTenant(slug) })`. **A tenant's data takes `forTenant(slug)`**: without it two tenants share a cache entry.
+- By hand: `queryFn: async () => (await tenantList({ throwOnError: true })).data`, never `.data ?? []` (a failed call would look empty). A query with nothing to show hands the error to the route (`src/components/failed.tsx`).
+- `allPages` (`src/lib/all-pages.ts`) collects a short paged list, for a picker or an export.
+
+## Forms and actions
+
+- `const { form, showProblem } = useApiForm({ defaultValues })` (react-hook-form), `<FormField form={form} name="email" label="Email" />` and `<FormError form={form} />`. The API validates: after a failed call, `showProblem(error)` puts each field's message on the field and the rest on the form. Name fields as the request does.
+- What can't be undone: `<ConfirmButton title confirm action>`, whose action throws on failure (`throwOnError: true`).
+- A secret the API sends once (a key, recovery codes): `<CopyOnce message values />`.
 
 ## What the user may do
 
@@ -19,7 +31,7 @@ React, TypeScript, Vite+ (`vp`), shadcn/ui and Tailwind, TanStack Router and Que
 
 ## Pages
 
-`src/pages/` (sign in, register, account with password, two-factor and passkeys; forgot and reset password when the app has the mail battery). Routes are in `src/router.tsx`; add a route and guard it with `beforeLoad: signedIn`. Components are shadcn/ui under `src/components/ui`.
+`src/pages/` (sign in, register, account with password, two-factor and passkeys; forgot and reset password when the app has the mail battery; `/agents/approve` and the connected agents on Account, which show something once the API has Agent Auth). Routes are in `src/router.tsx`; a signed-in page is a child of the `app` route (the sidebar and header), with `staticData: { title }` and a link in `src/layouts/app-shell.tsx`. Components are shadcn/ui under `src/components/ui`; no other component library.
 
 ## Many organisations (when the app has `tenancy`)
 
@@ -30,7 +42,7 @@ React, TypeScript, Vite+ (`vp`), shadcn/ui and Tailwind, TanStack Router and Que
 ## Checks
 
 - `osfx check` also runs the web app's `pnpm run check` (format, lint, types). `pnpm exec vp check --fix` formats.
-- `web/e2e` is Playwright against the running app: `aspire run`, then `BASE_URL=<gateway address> pnpm e2e` (for the reset test also `MAILPIT_URL`).
+- `web/e2e` is Playwright against the running app: `aspire run`, then `pnpm e2e` (for the reset test also `MAILPIT_URL`). The gateway's local port is set in the AppHost; `BASE_URL` points the tests elsewhere.
 
 ## One origin
 

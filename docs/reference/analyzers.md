@@ -37,6 +37,7 @@ All rules are build errors. Each message is one line that names the fix. OSFX002
 | OSFX031 | A `[Tool]` endpoint that isn't GET states no `Approval` | Set `ToolApproval.User` or `ToolApproval.Client` |
 | OSFX032 | A `[Tool]` that changes data is `[Access(Access.Anyone)]` | Require sign-in, or remove `[Tool]` |
 | OSFX033 | A `[Tool]` takes a file, form, header or secret | Remove the parameter or `[Tool]` |
+| OSFX034 | `[ApiKey]` on an endpoint anyone may call | Require sign-in with `[Access]`, or remove `[ApiKey]` |
 
 ## Suppressing
 

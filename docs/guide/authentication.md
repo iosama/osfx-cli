@@ -7,6 +7,8 @@ Two ways in, usable together:
 | Your web front end | A cookie | `Osfx.Identity`: your app keeps the users |
 | Mobile apps, services, third parties | A bearer token | An identity provider (Keycloak, Entra ID, Auth0...) |
 
+In an app with [tenancy](tenancy.md), a tenant's own servers and scripts can use [API keys](api-keys.md) instead, with no identity provider.
+
 Osfx never turns a username and password into a token. Microsoft [advises against it](https://learn.microsoft.com/aspnet/core/security/authentication/configure-jwt-bearer-authentication); that is the identity provider's job.
 
 ## Your own users

@@ -70,6 +70,23 @@ public static class WelcomeUser
 - Return `Task`. Wolverine treats a return value as a new message; a returned union would be dropped (OSFX015).
 - Failures retry after 0.1s, 0.5s and 2s, then after 30s and 5 min, then go to `wolverine.wolverine_dead_letters`. Add your own rules in the `AddOsfxMessaging` callback; they take precedence.
 
+### Calling another service
+
+A handler is the place to call someone else's API. There is nothing to turn off first:
+
+- No database transaction is open while the handler runs, so a slow answer holds no locks. Its changes are saved after it returns.
+- If the call succeeds and the save then fails, the message is handled again and the call repeats. Send an idempotency key made from the message.
+- HTTP clients don't retry a `POST`, `PUT`, `PATCH` or `DELETE` by themselves ([service defaults](aspire.md)). To try again later, let the exception out; to choose how much later, add a rule:
+
+```csharp
+using Wolverine.ErrorHandling;
+
+builder.AddOsfxMessaging<AppDb>(Database.ConnectionName, m =>
+    m.Policies.OnException<HttpRequestException>().ScheduleRetry(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(10)));
+```
+
+With [tenancy](tenancy.md), the handler runs for the tenant the message was published for.
+
 ## Dead letters
 
 A message that used every retry waits in the dead-letter table. Look at it, and when the cause is fixed put it back, or throw it away, with `IDeadLetterAdmin` (registered for you):

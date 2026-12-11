@@ -3,7 +3,7 @@
 Two directions, both following the [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) signing scheme, so your customers can verify with any library for it:
 
 - **Sending** to URLs your users register: signed, retried for a day, never sent for a request that failed.
-- **Receiving** from someone else (a payment provider, say): verify the signature and the time before you trust a byte.
+- **Receiving** from someone else (a payment provider, say): verify the signature before you trust a byte, and act on each event once.
 
 Sending needs [messaging](messaging.md) (it rides on the outbox) and the `Osfx.Webhooks` package.
 
@@ -98,33 +98,54 @@ If the keys are lost, Osfx can't sign for the affected endpoints. It disables ea
 
 ## Receive
 
+```bash
+osfx make:webhook Payments
+```
+
+That writes `Features/Payments/PaymentsWebhook.cs` (a `POST /hooks/payments` endpoint, a message and its handler) and a test that signs a request, and adds the inbox if the app lacks it (`osfx add webhook-inbox`: messaging, `AddOsfxWebhookInbox<AppDb>()`, `MapOsfxWebhookInbox()` and a migration).
+
 ```csharp
 [Endpoint("POST", "/hooks/payments")]
 [Access(Access.Anyone)]      // the signature is the credential
-public static class PaymentHook
+public static class PaymentsWebhook
 {
-    public static async Task<Results<NoContent, UnauthorizedHttpResult>> Handle(HttpRequest request, IConfiguration config, ...)
+    public static async Task<Results<NoContent, UnauthorizedHttpResult>> Handle(
+        HttpRequest request, IConfiguration config, IWebhookInbox inbox, CancellationToken ct)
     {
-        if (await request.ReceiveAsync([config["Payments:WebhookSecret"]!]) is not { } hook)
+        var signature = WebhookSignature.StandardWebhooks(config["Payments:WebhookSecret"]!);
+        if (await request.ReceiveAsync(signature, ct) is not { } hook)
             return TypedResults.Unauthorized();
 
-        // hook.Id is the provider's message id; hook.Text the body, exactly as sent.
-        ...
-        return TypedResults.NoContent();
+        await inbox.AcceptAsync("payments", hook.Id, new PaymentsReceived(hook.Id, hook.Text), ct);
+        return TypedResults.NoContent();     // a repeat of the same id answers the same and does nothing
     }
 }
 ```
 
-`ReceiveAsync` returns `null` unless the signature is valid for one of your secrets, the timestamp is within 5 minutes (so a captured message can't be replayed later) and the body is under 256 KB. Pass several secrets while rotating: any may match.
+### Match the sender's signature
 
-- **Verify the raw body.** Don't bind it to a model first; re-serialising changes the bytes and the signature fails. Parse `hook.Text` afterwards.
-- **Do the work once per `hook.Id`.** Providers retry, so the same message arrives again. Store the id with a unique index, in the same transaction as the work, and ignore a repeat.
-- **Answer quickly** with 2xx and do slow work from a [message handler](messaging.md).
-- Providers that don't follow this standard (Stripe, GitHub) sign differently: verify theirs with their own library or documentation.
+| The sender | Use |
+|---|---|
+| Follows Standard Webhooks (id, timestamp and signature headers) | `WebhookSignature.StandardWebhooks(secret)` |
+| Sends an HMAC-SHA256 of the body in a header | `WebhookSignature.HmacSha256("X-Signature", secret)`; add `WebhookEncoding.Base64` or `prefix: "sha256="` as they write it |
+| Only repeats a secret in a header | `WebhookSignature.SharedSecret("X-Token", secret)` |
+
+Each takes several secrets while you rotate, refuses an empty one, reads the raw body (256 KB at most) and compares in constant time. `ReceiveAsync` returns `null` when the request doesn't check out.
+
+The last two carry no timestamp and no message id: `hook.Id` is empty, so take the event's id from the body, and the inbox is what stops a captured request from being acted on again. A shared secret says nothing about the body; use it only when the sender offers nothing better. A sender that signs something else (a timestamp joined to the body, say) needs its own library; Osfx has no provider connectors.
+
+### Once per event
+
+`AcceptAsync(source, eventId, message)` records the id and publishes your message in one transaction, or neither. It returns `false` for an event it already has. It throws when no handler takes the message, so an event is never recorded and lost. Ids are kept 30 days.
+
+- **Verify the raw body.** Don't bind it to a model first; re-serialising changes the bytes. Parse it in the handler.
+- **Do the work in the [handler](messaging.md)**, not the endpoint: senders expect a quick 2xx. Handlers are retried, so make the work safe to repeat; one that keeps failing goes to the dead-letter table, and replaying it is how you redeliver.
+- **A handler that calls another service** holds no transaction while it waits ([messaging](messaging.md)).
+- Without the inbox, `ReceiveAsync` alone still verifies: pass it a list of Standard Webhooks secrets or a `WebhookSignature`.
 
 ## For a tenant
 
-In a [tenant](tenancy.md#webhooks) app, use the tenant id as the owner: its webhooks are then the tenant's, not one user's.
+In a [tenant](tenancy.md#webhooks) app, use the tenant id as the owner: its webhooks are then the tenant's, not one user's. When receiving, put the tenant in the address (`/hooks/payments/{tenant}` with `[TenantFromRoute("tenant")]`): ids are then per tenant and the handler runs for it.
 
 ## Try it on your machine
 
@@ -146,8 +167,8 @@ Know what this does:
 - The tunnel needs the `devtunnel` command-line tool and a login (`devtunnel user login`). It is for development only: Aspire leaves it out when you publish.
 - Osfx has not been run through a tunnel yet. The snippet follows Aspire's documentation for version 17; if a name differs, trust the documentation.
 
-**Stripe** has its own tool for this: the Community Toolkit's `CommunityToolkit.Aspire.Hosting.Stripe` runs the Stripe CLI next to your app and forwards test events to it. Stripe signs with its own scheme, not Standard Webhooks, so verify its messages with Stripe's library, not `ReceiveAsync`.
+**Stripe** has its own tool for this: the Community Toolkit's `CommunityToolkit.Aspire.Hosting.Stripe` runs the Stripe CLI next to your app and forwards test events to it. Stripe signs a timestamp with the body, so verify its messages with Stripe's library, then hand the event id to `IWebhookInbox`.
 
 ## Test
 
-`StandardWebhooks.Sign(secret, id, unixSeconds, body)` makes a valid signature for a request you send to your receiver; `TimeProvider` is injectable into `ReceiveAsync` to test the time window. To test delivery end to end, start a real server on a loopback port that verifies what it is sent.
+`StandardWebhooks.Sign(secret, id, unixSeconds, body)` makes a valid signature for a request you send to your receiver, as the test `make:webhook` writes does. To test delivery end to end, start a real server on a loopback port that verifies what it is sent.

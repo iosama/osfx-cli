@@ -35,3 +35,4 @@
 | OSFX031 | A `[Tool]` that isn't GET states no `Approval` | `Approval = ToolApproval.User` or `.Client` |
 | OSFX032 | A `[Tool]` that writes is `[Access(Access.Anyone)]` | Require sign-in, or remove `[Tool]` |
 | OSFX033 | A `[Tool]` takes a file, form, header or `Secret<T>` | Remove it or `[Tool]` |
+| OSFX034 | `[ApiKey]` on an endpoint anyone may call | Require sign-in, or remove `[ApiKey]` |

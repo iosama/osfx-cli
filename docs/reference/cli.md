@@ -46,6 +46,7 @@ Creates an app: the API with sign-up and sign-in, an [Aspire AppHost](../guide/a
 | `--apphost` | `project`; `file` writes a single `apphost.cs` |
 | `--structure` | `single`, or `modular-monolith`: an API project and modules that own their endpoints, domain and data. See [project structures](../guide/structures.md). Only identity can be chosen with it so far |
 | `--frontend` | `react`: also create `web/` (Vite+, React, shadcn/ui) and serve it with the API through the AppHost. See [the web app](../guide/frontend.md) |
+| `--ui` | With `--frontend react`: the library under shadcn/ui, `ui-sdk` (default) or `base-ui` |
 | `--module` | With `modular-monolith`: the first module's name; `Core` gives `<App>.Core`, `Posts` gives `<App>.Posts` |
 | `--output`, `-o` | A folder named after the app |
 
@@ -88,9 +89,15 @@ Creates `Features/<Area>/<ClassName>.cs`, plus a failing test in `<App>.Tests` i
 
 It refuses to overwrite an existing file or reuse a method and route that's already taken.
 
+It warns when the folder is named like one of your types (`Features/Members` beside a `Members` type): the folder becomes a namespace, which would hide the type. `make:handler` and `make:agent` warn too.
+
 ## `osfx make:handler <Area>/<ClassName>`
 
 Creates a [message handler](../guide/messaging.md) in `Features/<Area>/`, plus a failing test. `--message <Type>` names the message; it is declared in the new file unless it already exists (default `<ClassName>Requested`). `--no-test` skips the test.
+
+## `osfx make:webhook <Source>`
+
+Receives another sender's [webhooks](../guide/webhooks.md#receive): `POST /hooks/<source>` that verifies the signature, a message, its handler and a failing test. Adds the `webhook-inbox` battery if the app lacks it. `--no-test`, `--no-migration`.
 
 ## `osfx make:factory <Entity>`, `make:seeder <Name>`
 
@@ -114,7 +121,7 @@ Creates a [workflow](../guide/workflows.md) in `Sagas/`: its start message, a co
 
 | Command | Does |
 |---|---|
-| `make:migration AddPostTags` | Adds a migration in `Data/Migrations` |
+| `make:migration AddPostTags` | Adds a migration in `Data/Migrations`, and warns when it can lose data (a dropped column or table) |
 | `migrate:status` | Lists migrations; exit code 1 if the model changed without one (use it in CI) |
 | `migrate:remove` | Removes the last migration's files, without connecting to a database. Only for one that no database has applied |
 
@@ -138,7 +145,7 @@ Anonymous usage statistics, off unless you turn them on. [What is collected](tel
 
 ## `osfx agent init`, `agent update`
 
-Writes the agent skill to `.agents/skills/osfx` and `.claude/skills/osfx` (`osfx new` does this already). `init` keeps files you changed; `update` replaces them with this tool's version. `--global` writes to your home folder instead, adding the `osfx-new` skill. See [coding agents](../guide/agents.md).
+Writes the agent skill to `.agents/skills/osfx` and `.claude/skills/osfx` (`osfx new` does this already). In an app whose `web/` is on UI SDK or Base UI, also the `shadcn` skill, and `ui-sdk` for UI SDK. `init` keeps files you changed; `update` replaces them with this tool's version. `--global` writes to your home folder instead, adding the `osfx-new` skill. See [coding agents](../guide/agents.md).
 
 ## `osfx check`
 

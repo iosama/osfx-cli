@@ -20,7 +20,7 @@ All rules are build errors. Each message is one line that names the fix. OSFX002
 | OSFX014 | A method queues an outbox message and never flushes | `SaveChangesAndFlushMessagesAsync()` |
 | OSFX015 | A message handler returns a union | Return `Task`; handle each case inside |
 | OSFX016 | An endpoint returns `ProblemHttpResult` whose codes can't be read from `Handle` | `[Fails(status, "code")]` on `Handle` |
-| OSFX017 | An endpoint touches a `DbSet` of an `IOwned` type without narrowing it | Chain [`.OwnedBy(user)`](../guide/authorization.md#users-own-data), or `[AllOwners]` on `Handle` |
+| OSFX017 | An endpoint touches a `DbSet` of an `IOwned` type without narrowing it, or removes, updates or attaches a row it did not load through `OwnedBy` | Chain [`.OwnedBy(user)`](../guide/authorization.md#users-own-data), or `[AllOwners]` on `Handle` |
 | OSFX018 | A `[TypedId]` prefix breaks the TypeID rules, or two classes share one | Lowercase letters and underscores, letter at each end, at most 63; one per class |
 | OSFX019 | A `[TypedId]` class doesn't declare its id with a value | [`public PostId Id { get; private set; } = PostId.New();`](../guide/domain-and-data.md#ids) |
 | OSFX020 | An app, or a library that registers a `DbContext`, has `ITimestamped`, `ISoftDeletable`, `IVersioned` or `ITenanted` entities and never calls `UseOsfxEntities` | [Switch them on](../guide/domain-and-data.md#timestamps-and-soft-delete) |

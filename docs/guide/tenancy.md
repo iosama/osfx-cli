@@ -53,6 +53,8 @@ using (TenantScope.Use(tenantId))
 
 An admin tool that must look across tenants asks for it by name: `IgnoreQueryFilters([OsfxEntities.TenantFilter])`.
 
+Writes are held to the tenant too: every `UPDATE` and `DELETE` of a tenant row also matches its `TenantId`. So load a row before you change or remove it. An object you build from an id alone matches nothing, and saving it is `409 concurrency_conflict`.
+
 In an app made with `osfx new --with tenancy`, the sample notes are already tenant-owned (`Note : IOwned, ITenanted`, endpoints behind `[Access("tenant")]`), so you have a working example to copy and its tests show how to call a tenant endpoint. `osfx add tenancy` to an existing app leaves your tables alone. (In a modular monolith the sample stays per user.)
 
 ## Choosing the tenant

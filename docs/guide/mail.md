@@ -45,7 +45,7 @@ With a username, STARTTLS is required: a password is never sent unencrypted. Wit
 { "Osfx": { "Mail": { "From": "Shop <no-reply@example.com>" } } }
 ```
 
-Most providers (Amazon SES, Postmark, SendGrid, Resend, Mailgun) accept SMTP. For one that you'd rather call over HTTP, implement `IMailer` and register it before `AddOsfxMail()`.
+Most providers (Amazon SES, Postmark, SendGrid, Resend, Mailgun) accept SMTP. For one that you'd rather call over HTTP, implement `IMailer` and register it before `AddOsfxMail()`. Outside Development and Testing, startup still asks for `ConnectionStrings:mail` (an `smtp://` or `smtps://` endpoint) and `Osfx:Mail:From`.
 
 ## Identity's mail
 

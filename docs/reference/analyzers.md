@@ -23,7 +23,7 @@ All rules are build errors. Each message is one line that names the fix. OSFX002
 | OSFX017 | An endpoint touches a `DbSet` of an `IOwned` type without narrowing it | Chain [`.OwnedBy(user)`](../guide/authorization.md#users-own-data), or `[AllOwners]` on `Handle` |
 | OSFX018 | A `[TypedId]` prefix breaks the TypeID rules, or two classes share one | Lowercase letters and underscores, letter at each end, at most 63; one per class |
 | OSFX019 | A `[TypedId]` class doesn't declare its id with a value | [`public PostId Id { get; private set; } = PostId.New();`](../guide/domain-and-data.md#ids) |
-| OSFX020 | An app has `ITimestamped` or `ISoftDeletable` entities and never calls `UseOsfxEntities` | [Switch them on](../guide/domain-and-data.md#timestamps-and-soft-delete) |
+| OSFX020 | An app, or a library that registers a `DbContext`, has `ITimestamped`, `ISoftDeletable`, `IVersioned` or `ITenanted` entities and never calls `UseOsfxEntities` | [Switch them on](../guide/domain-and-data.md#timestamps-and-soft-delete) |
 | OSFX021 | `ExecuteDelete` on an `ISoftDeletable` entity | `Remove` and save; `IgnoreQueryFilters()` in the chain for a deliberate purge |
 | OSFX022 | A `HybridCache` value that depends on the user or the tenant, under a key that doesn't | [Put `user.UserId()` or `TenantScope.Key(...)` in the key](../guide/caching.md) |
 | OSFX023 | `BroadcastChannel.Public` with a name that isn't a constant | [Use `ForUser(user)`, or `Of(kind, id)` after checking access](../guide/broadcasting.md) |

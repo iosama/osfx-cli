@@ -17,6 +17,17 @@ Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc94
 | `cross_site_request` | 403 | A browser on another site tried to write |
 | `not_found` | 404 | No such thing, or not yours |
 | `tenant_not_found` | 404 | The route names a tenant that doesn't exist, is deleted or is suspended ([`[TenantFromRoute]`](../guide/tenancy.md#pages-for-people-who-arent-members)) |
+| `tenant_forbidden` | 403 | Not a member of the [tenant](../guide/tenancy.md), or the role is too low |
+| `tenant_suspended` | 403 | The tenant is suspended |
+| `slug_taken` | 409 | Another tenant has that slug |
+| `last_owner` | 409 | A tenant must keep an owner |
+| `already_member` | 409 | The invited person is already a member |
+| `already_invited` | 409 | That address already has an open invitation |
+| `invitation_invalid` | 404 | The invitation is wrong, used, expired or for another email |
+| `tenant_limit` | 422 | The person is in as many tenants as they may be |
+| `member_limit` | 422 | The tenant has as many members as it may |
+| `invitation_limit` | 422 | The tenant has as many open invitations as it may |
+| `account_not_deletable` | 409 | Something must be settled before the account can be deleted |
 | `method_not_allowed` | 405 | Wrong HTTP method |
 | `conflict` | 409 | A conflict without a more specific code |
 | `concurrency_conflict` | 409 | Someone else changed it first; reload and retry |

@@ -26,7 +26,7 @@ Run `osfx agent update` after you upgrade the `osfx` tool, so the skill matches 
 
 `osfx agent init --global` writes the skill to `~/.agents/skills` and `~/.claude/skills`, with a second skill, `osfx-new`, that installs the tool and creates an app. Use it so an agent can start a project from nothing.
 
-The files also form an [Agent Plugins](https://agent-plugins.org) package in the repository's `plugin/` folder (`plugin.json` and `skills/`). It is private with the repository.
+The files also form an [Agent Plugins](https://agent-plugins.org) package in the repository's `plugin/` folder (`plugin.json` and `skills/`).
 
 ## What is in the skill
 

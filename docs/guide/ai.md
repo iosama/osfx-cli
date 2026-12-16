@@ -86,4 +86,3 @@ Every call to `IChatClient` or the embedding generator made for a signed-in user
 
 The limits are 200,000 tokens per user and 2,000,000 per tenant a day, set with [`Osfx:Ai:Budget:*`](../reference/configuration.md). The check is made before a call, so the last one can go over, and calls running at the same moment can each pass it. A server that reports no usage is counted by length, about four characters a token. Work with no user and no tenant, such as a scheduled job, isn't limited.
 
-Embeddings don't count.

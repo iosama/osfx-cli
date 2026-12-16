@@ -2,7 +2,7 @@
 
 Two directions, both following the [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) signing scheme, so your customers can verify with any library for it:
 
-- **Sending** to URLs your users register: signed, retried for a day, never sent for a request that failed.
+- **Sending** to URLs your users register: signed, retried for about three days, never sent for a request that failed.
 - **Receiving** from someone else (a payment provider, say): verify the signature before you trust a byte, and act on each event once.
 
 Sending needs [messaging](messaging.md) (it rides on the outbox) and the `Osfx.Webhooks` package.
@@ -80,7 +80,7 @@ A customer controls the URL, so it must not be able to aim your server at your d
 - connects only to public addresses, checked on the address it actually connects to (so DNS tricks fail), and
 - never follows redirects.
 
-`WebhookUrl.Problem` refuses such URLs when they are registered, with a message to show the user. In Development and Testing both checks relax so you can send to `localhost`; elsewhere `Osfx:Webhooks:AllowPrivateNetworks=true` is the only way to allow it, for example for services inside your own cluster.
+`WebhookUrl.Problem` refuses such URLs when they are registered, with a message to show the user. To send to `localhost`, the delivery client relaxes in Development and Testing (elsewhere `Osfx:Webhooks:AllowPrivateNetworks=true`, for example for services inside your own cluster). Registration relaxes only through `WebhookUrl.Problem`'s second argument, as in the snippet above.
 
 ## Keep the keys
 
@@ -92,7 +92,7 @@ builder.Services.AddDataProtection()
     .PersistKeysToDbContext<AppDb>();     // or a shared folder, Redis, blob storage
 ```
 
-`PersistKeysToDbContext` needs the `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` package and a `DbSet<DataProtectionKey>`. Keys stored in the same database as the secrets protect little if the database leaks; where that matters, add `ProtectKeysWith...` (a certificate or a key vault).
+`PersistKeysToDbContext` needs the `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` package and your `DbContext` to implement `IDataProtectionKeyContext` (a `DbSet<DataProtectionKey> DataProtectionKeys` property), with a migration. Keys stored in the same database as the secrets protect little if the database leaks; where that matters, add `ProtectKeysWith...` (a certificate or a key vault).
 
 If the keys are lost, Osfx can't sign for the affected endpoints. It disables each one with the reason "The signing secret can no longer be read…", tells its owner through `IWebhookDisabledHandler`, and the owner registers the endpoint again to get a new secret. The receiver was shown the old one only once. In Production the app also logs a warning at startup when the keys are in the default place.
 

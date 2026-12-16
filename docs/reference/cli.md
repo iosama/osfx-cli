@@ -33,7 +33,7 @@ Build and test it now? [y/n] (y):
 
 Piped output, CI (`CI` set), Claude Code (`CLAUDECODE` set), `OSFX_NON_INTERACTIVE=1` and `--non-interactive` get plain lines instead: no questions, colour or animation, and a missing name is an error. `NO_COLOR` turns off colour only.
 
-Except for `new`, commands take `--project <folder|.csproj>` (default: the current folder). From an app's root, `make:*`, `migrate:*` and `map` use the only app project below; with several and no terminal, the error names them. In a modular monolith the projects are the modules, and `map` indexes all of them.
+Except for `new`, `update self` and `telemetry`, commands take `--project <folder|.csproj>` (default: the current folder). From an app's root, `make:*`, `migrate:*` and `map` use the only app project below; with several and no terminal, the error names them. In a modular monolith the projects are the modules, and `map` indexes all of them.
 
 ## `osfx new <Name>`
 
@@ -41,27 +41,27 @@ Creates an app: the API with sign-up and sign-in, an [Aspire AppHost](../guide/a
 
 | Option | Default |
 |---|---|
-| `--with` | Batteries besides identity, comma separated: `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`. Asked for in a terminal |
+| `--with` | Batteries besides identity, comma separated: `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai`, `search`. Asked for in a terminal |
 | `--without` | Batteries to leave out. `--without identity` makes a service that takes tokens from an identity provider |
 | `--apphost` | `project`; `file` writes a single `apphost.cs` |
-| `--structure` | `single`, or `modular-monolith`: an API project and modules that own their endpoints, domain and data. See [project structures](../guide/structures.md). Only identity can be chosen with it so far |
+| `--structure` | `single`, or `modular-monolith`: an API project and modules that own their endpoints, domain and data. See [project structures](../guide/structures.md). |
 | `--frontend` | `react`: also create `web/` (Vite+, React, shadcn/ui) and serve it with the API through the AppHost. See [the web app](../guide/frontend.md) |
 | `--ui` | With `--frontend react`: the library under shadcn/ui, `ui-sdk` (default) or `base-ui` |
 | `--module` | With `modular-monolith`: the first module's name; `Core` gives `<App>.Core`, `Posts` gives `<App>.Posts` |
 | `--output`, `-o` | A folder named after the app |
 
-The name is letters and digits, starting with a capital. It won't write into a folder that isn't empty.
+The name is letters and digits, starting with a capital, at most 40 characters, and not `Osfx`. It won't write into a folder that isn't empty.
 
 ## `osfx add <battery>...`
 
 In a modular monolith, add `--project src/Shop.Core` (the module that owns the data).
 
-Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai`, `agents` or `search` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks`, `tenancy` and `agents` the migration for their tables. See [choosing batteries](../guide/modules.md). Not in a [modular monolith](../guide/structures.md#not-yet) yet.
+Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai`, `agents`, `search`, `webhook-inbox`, `api-keys`, `agent-auth` or `operator` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks`, `webhook-inbox`, `tenancy`, `api-keys`, `agents`, `agent-auth` and `operator` the migration for their tables. See [choosing batteries](../guide/modules.md).
 
 | Option | Default |
 |---|---|
 | `--project` | The current folder |
-| `--no-migration` | Don't create the migration `jobs` needs |
+| `--no-migration` | Don't create the migration for the battery's tables |
 
 It changes nothing it isn't sure about, prints the lines to add by hand and exits with 1. Running it twice is harmless.
 

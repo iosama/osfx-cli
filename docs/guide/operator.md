@@ -15,6 +15,8 @@ Someone you name on the server, in one of two ways:
 - `Osfx:Operator:Emails`, a list in configuration (`["ana@example.com"]`, or `Osfx__Operator__Emails__0` in the environment), or
 - the identity role `operator`, which you give with the identity APIs, never from a tenant.
 
+**A listed email must be verified** outside Development and Testing (the `email_verified` claim is `true`), so registering an operator's address does not make someone an operator. Osfx Identity adds the claim once the address is confirmed: by the confirmation link, a provider sign-in or a password reset. With no `ConfirmEmailUrl`, use forgot password once, then sign in again. If someone else registered the address first, delete that account instead: a passkey they added would survive the reset. An identity provider of your own has to send the claim. `RequireVerifiedEmail = false` turns the check off.
+
 No tenant role grants it, and a tenant's owner is not an operator. The check is a policy named `operator` (`OsfxOperator.Policy`) on every endpoint below.
 
 **Two-factor is required** outside Development and Testing: the sign-in must have used a second factor (`amr` is `mfa`), so a stolen password alone doesn't open every tenant. Turn it off with `RequireTwoFactor = false` in `AddOsfxOperator`, and don't.
@@ -51,7 +53,7 @@ When the app has messaging or webhooks, `osfx add operator` also maps `/operator
 
 ## The audit log
 
-Every operator write (so far: suspend and resume) adds one row to `OsfxOperatorAudit`: when, which operator (id and email), what (`tenant.suspend`), which tenant, and the reason given. The change and its row are saved together, so one can't happen without the other. The log is **append-only**: changing or deleting a row throws, whatever code asks (an EF interceptor; for the database itself, also revoke `UPDATE` and `DELETE` on the table from the app's login).
+Every operator write adds one row to `OsfxOperatorAudit`: when, which operator (id and email), what (`tenant.suspend`), which tenant, and the reason given. The change and its row are saved together, so one can't happen without the other. The log is **append-only**: changing or deleting a row throws, whatever code asks (an EF interceptor; for the database itself, also revoke `UPDATE` and `DELETE` on the table from the app's login).
 
 ```csharp
 builder.AddOsfxOperator<AppDb>();     // Program.cs

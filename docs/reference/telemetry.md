@@ -28,7 +28,7 @@ One event after each command:
 |---|---|
 | `install_id` | A random id, made when you say yes. Not derived from your machine or account |
 | `command` | `new`, `check`, `make:feature` |
-| `result`, `error` | `ok` or `failed`; for a failure a category (`usage`, `restore`, `build`, `test`) or a rule id such as `OSFX017` |
+| `result`, `error` | `ok` or `failed`; for a failure a category (`usage`, `restore`, `restore_auth`, `build`, `test`, `other`) or a rule id such as `OSFX017` |
 | `duration` | `<1s`, `1-10s`, `10-60s`, `>60s` |
 | `batteries`, `structure`, `apphost`, `frontend` | The options chosen, from the fixed set Osfx offers |
 | `cli`, `os`, `arch`, `install` | The `osfx` version, `osx`/`linux`/`win`, the processor, and how `osfx` was installed |

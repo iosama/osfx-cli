@@ -22,6 +22,7 @@ An Osfx app takes only the batteries it needs. A service that never sends mail h
 | `agent-auth` | Agents with their own revocable keys, approved by your user. Needs `identity` | [Agent Auth](agent-auth.md) |
 | `tenancy` | Organisations with members, roles and invitations; every query kept to the current tenant. Not in the defaults | [Tenancy](tenancy.md) |
 | `api-keys` | Keys a tenant's machines call your `[ApiKey]` endpoints with. Needs `tenancy`, which it adds | [API keys](api-keys.md) |
+| `operator` | For whoever runs the service: every tenant, suspend and resume, an audit log. Needs `tenancy`, which it adds | [Operator](operator.md) |
 
 Everything else (endpoints, validation, errors, OpenAPI, data) is always there.
 
@@ -45,10 +46,10 @@ osfx add cache
 osfx add files mail jobs
 ```
 
-`osfx add` edits the same files `osfx new` would have written, and for `jobs`, `webhooks` and `tenancy` creates the migration for their tables (one migration if several). `messaging` needs none: Wolverine creates its tables when the app starts. It is safe to run twice. When it can't change something with certainty, it leaves that file alone, prints the lines to paste, and exits with 1:
+`osfx add` edits the same files `osfx new` would have written, and for `jobs`, `webhooks`, `webhook-inbox`, `tenancy`, `api-keys`, `agents`, `agent-auth` and `operator` creates the migration for their tables (one migration if several). `messaging` needs none: Wolverine creates its tables when the app starts. It is safe to run twice. When it can't change something with certainty, it leaves that file alone, prints the lines to paste, and exits with 1:
 
 - the AppHost has several projects, or the API's variable isn't clear;
-- a variable the battery wants (`cache`, `storage`, `files`, `mailpit`, `mail`) is already in use;
+- a variable the battery wants (`cache`, `storage`, `files`, `mailpit`, `mail`, `chat`, `search`, `embedding`) is already in use;
 - `jobs` or `messaging` can't find your `DbContext`'s `OnModelCreating`, or `Database.ConnectionName` is missing (apps made before this battery existed may configure the database differently; then add the line from [messaging](messaging.md#add-it-to-an-app) yourself).
 
 `identity` can't be added later: it changes the database's base class and the first migration. Create the app with it, or follow [Your own users](authentication.md#your-own-users) by hand.

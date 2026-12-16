@@ -8,7 +8,7 @@ osfx add search        # also adds the model (osfx add ai), and Qdrant to the Ap
 
 ```csharp
 // When something changes.
-await search.SaveAsync("notes", note.Id, note.Title + "\n" + note.Body, owner: note.OwnerId, ct: ct);
+await search.SaveAsync("notes", note.Id, note.Title, owner: note.OwnerId, ct: ct);
 await search.RemoveAsync("notes", note.Id, ct);
 
 // When someone looks.

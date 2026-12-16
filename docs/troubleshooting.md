@@ -6,7 +6,7 @@ Build errors starting `OSFX` say their own fix; the [rule list](reference/analyz
 
 | Symptom | Cause and fix |
 |---|---|
-| `osfx new` app can't restore `Osfx` packages | `NU1101` or 401 on restore | A `-daily` version is on the private feed: run the [daily setup](../CONTRIBUTING.md#daily-builds) again to refresh the login. A released version is on NuGet.org: check that your NuGet sources include it (`dotnet nuget list source`). Installing it as a .NET tool needs `--prerelease` |
+| `osfx new` app can't restore `Osfx` packages (`NU1101` or 401) | A released version is on NuGet.org: check that your NuGet sources include it (`dotnet nuget list source`). Installing it as a .NET tool needs `--prerelease`. A `-daily` version is on the private feed: refresh that login |
 | Changed Osfx, but the app still behaves the same | NuGet cached the old package of the same version. Delete `osfx*` from your global packages folder (`dotnet nuget locals global-packages --list`) |
 | `'Routes' does not contain a definition for ...` | The endpoint lacks `[Access]` or has the wrong shape, so it isn't mapped; fix the `OSFX` error first |
 | `NU1008` in a file-based `apphost.cs` | With central package management, `#:package` lines take no version |

@@ -25,7 +25,7 @@ app.MapOsfxTenancy<AppDb>();
 
 In the model, add the three tables with `model.MapOsfxTenancy()`, switch the context on with `UseOsfxEntities()` (you already have this), then add a migration.
 
-Outside Development and Testing you must set `SendInvitation`: there, an invitation is only logged, and Osfx refuses to start without a way to deliver it.
+Outside Development and Testing you must set `SendInvitation`: without it an invitation is only logged, and there Osfx refuses to start without a way to deliver it.
 
 ## Mark what belongs to a tenant
 
@@ -69,7 +69,7 @@ A header naming a tenant the caller doesn't belong to is `403 tenant_forbidden`.
 In an endpoint, protect it with the `tenant` policy (any member), or `tenant:admin` (that role or above, one policy per role):
 
 ```csharp
-[Endpoint(HttpMethod.Delete, "/projects/{id}")]
+[Endpoint("DELETE", "/projects/{id}")]
 [Access("tenant:admin")]
 public static partial class DeleteProject { ... }
 ```
@@ -141,7 +141,7 @@ Roles are a list, most powerful first. The default is `owner`, `admin`, `member`
 | Invitations sent to me | Anyone signed in | `GET /invitations` |
 | Accept or reject | The invited email | `POST /invitations/accept`, `/reject` |
 
-An invitation is for **one email**, used **once**, and expires (default 7 days). The link carries a random token that is stored only as a hash. Accepting needs the token **and** a signed-in account with the invited email, so a forwarded or leaked link is no use to anyone else. Inviting someone who already belongs, or already has an open invitation, is refused (`409`).
+An invitation is for **one email**, used **once**, and expires (default 7 days). The link carries a random token that is stored only as a hash. Accepting needs the token **and** a signed-in account with the invited email. Set [`ConfirmEmailUrl`](authentication.md) so that an account has to prove its address: without it, whoever holds a leaked link can register the invited address, if it has no account yet, and accept. Inviting someone who already belongs, or already has an open invitation, is refused (`409`).
 
 Limits, all in `OsfxTenancyOptions`: tenants per person (10), members per tenant (500), open invitations per tenant (100).
 
@@ -149,7 +149,7 @@ Deleting a tenant hides it and ends everyone's access; its data stays until you 
 
 ## Test it
 
-Sign in with `AddOsfxTestAuth`, send `X-Tenant`, and check that a second tenant sees nothing. `tests/Osfx.Tests/TenancyTests.cs` is a working example.
+Sign in with `AddOsfxTestAuth`, send `X-Tenant`, and check that a second tenant sees nothing.
 
 ## Messages
 
@@ -195,7 +195,7 @@ A plain `GetOrCreateAsync` whose factory queries tenant rows doesn't build (OSFX
 
 ## Files
 
-Give each tenant its own folder: `files.SaveAsync(TenantScope.Folder("logos"), ...)` saves under `tenants/{id}/logos`. Store the returned key on a tenant row, so reading it back goes through the tenant filter. Never take a key from the request. Taskboard keeps each tenant's logo this way (`PUT` and `GET /tenant/logo`), and a test checks each tenant gets its own file back.
+Give each tenant its own folder: `files.SaveAsync(TenantScope.Folder("logos"), ...)` saves under `tenants/{id}/logos`. Store the returned key on a tenant row, so reading it back goes through the tenant filter. Never take a key from the request.
 
 ## Live events
 
@@ -211,11 +211,11 @@ Osfx registers an `IAccountDeletionHandler` for you (see [delete account](authen
 
 ## Suspending a tenant
 
-You, the operator, can lock a tenant out without deleting anything (unpaid, abuse, an incident):
+You, the operator, can lock a tenant out without deleting anything (unpaid, abuse, an incident). [`osfx add operator`](operator.md) maps the endpoints for this; to write your own instead:
 
 ```csharp
-app.MapPost("/operator/tenants/{id}/suspend", async (Guid id, ITenantAdmin tenants) => await tenants.SuspendAsync(id) ? Results.NoContent() : Results.NotFound())
-   .RequireAuthorization("operator");   // a policy only you pass; Osfx maps no operator endpoints for you
+app.MapPost("/admin/tenants/{id}/suspend", async (Guid id, ITenantAdmin tenants) => await tenants.SuspendAsync(id) ? Results.NoContent() : Results.NotFound())
+   .RequireAuthorization("admin");   // a policy only you pass
 ```
 
 `ITenantAdmin` also has `ResumeAsync` and `ListAsync` (every tenant, with member counts). A suspended tenant's members get `403` at once, `POST /tenants/{id}/activate` answers `tenant_suspended`, `GET /tenants` marks it `suspended: true`, and per-tenant jobs skip it. Everything is kept; resuming gives it all back.
@@ -224,7 +224,6 @@ app.MapPost("/operator/tenants/{id}/suspend", async (Guid id, ITenantAdmin tenan
 
 - **A separate database or schema per tenant.** The tenant column is logical isolation. If a customer needs their own database, that is a different design (a connection per tenant, migrations per tenant), and nothing here prevents adding it later.
 - Webhook endpoints are tied to a tenant through their owner id, not a foreign key.
-- No separate database or schema per tenant. The tenant is kept out of your features' hands so it can be added later.
 - Roles are fixed per app, not edited at runtime; no teams inside a tenant.
 - No way to act across tenants other than `IgnoreQueryFilters`.
 - Users are identified by their id. A member list shows the email they had when they joined.

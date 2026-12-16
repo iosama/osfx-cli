@@ -78,7 +78,7 @@ Only when a provider is configured. [Guide](../guide/authentication.md#sign-in-w
 
 All can also answer `401 unauthenticated`, `403 cross_site_request`, `429 rate_limited` and `500 server_error` where they apply. Endpoints that manage the account's own password, two-factor, passkeys or links answer `403 forbidden` to callers with a provider's token, who have no account here.
 
-Field errors use the request's names:
+Field errors use the request's names (except that a wrong `password` on change-email and delete-account is reported as `currentPassword`):
 
 ```json
 { "status": 400, "code": "invalid", "errors": { "password": ["Passwords must be at least 12 characters."] } }

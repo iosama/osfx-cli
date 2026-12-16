@@ -248,7 +248,7 @@ public static Ok<string> Handle(ClaimsPrincipal user) => TypedResults.Ok(user.Us
 
 - **Several instances** must share ASP.NET Core [data protection keys](https://learn.microsoft.com/aspnet/core/security/data-protection/configuration/overview), or a cookie from one is rejected by another.
 - **Passkeys:** set the real domain; `localhost` is only for development.
-- **Not included:** account deletion, changing the email address, two-factor by SMS or mail.
+- **Not included:** two-factor by SMS or mail.
 - Registration says when an email is already taken. If that matters, turn registration off and invite users.
 
 Next: [Authorization](authorization.md).

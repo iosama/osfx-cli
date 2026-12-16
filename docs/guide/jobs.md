@@ -30,7 +30,11 @@ builder.Services.AddScheduledJob<SendDigest>("0 7 * * 1-5", TimeZoneInfo.FindSys
 Once per app, add the table and a migration:
 
 ```csharp
-protected override void OnModelCreating(ModelBuilder model) => model.MapOsfxScheduling();
+protected override void OnModelCreating(ModelBuilder model)
+{
+    base.OnModelCreating(model);   // keeps Identity's tables
+    model.MapOsfxScheduling();
+}
 ```
 
 ```bash

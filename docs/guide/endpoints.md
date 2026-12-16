@@ -122,7 +122,7 @@ Take passwords and tokens as `Secret<string>` (prints `[redacted]`, refuses to s
 
 ## Prefixes and versions
 
-One prefix for every endpoint of the app, in any file, above its namespace or first statement:
+One prefix for every endpoint of a project (in a modular monolith, each module sets its own), in any file, above its namespace or first statement:
 
 ```csharp
 [assembly: RoutePrefix("/api")]   // /posts is served at /api/posts

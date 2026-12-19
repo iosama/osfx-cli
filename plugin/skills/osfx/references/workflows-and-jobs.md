@@ -1,8 +1,58 @@
-# Workflows, schedules and background jobs
+# Jobs, schedules and workflows
 
-- Workflows: `osfx make:saga <Name>`; derive from `OsfxSaga` (not `Saga`), `static Start(Msg)` returns `(Saga, TimeoutMsg)`, instance `Handle(Msg)` + `MarkCompleted()`, and a `static void NotFound(Msg)` for every handled message (OSFX024). Map a `DbSet` + key in the DbContext, then `osfx make:migration`. A message finds its saga by `[SagaIdentity]`, `<Saga>Id`, `SagaId` or `Id`. Test timeouts by `bus.InvokeAsync(timeout)`, not by waiting.
-- Schedules: `osfx make:job <Name>` (`IJob`) + `builder.Services.AddScheduledJob<Name>("0 3 * * *")` + `builder.AddOsfxScheduling<AppDb>()` and `model.MapOsfxScheduling()`. One instance runs each time; failed or missed runs are not repeated, so take everything due. Frequent sweeps on every instance: `IRecurringJob`.
+Docs: https://osfx.dev/docs/guide/jobs, https://osfx.dev/docs/guide/workflows
 
-- Recurring work is a class implementing `IRecurringJob` (`Interval`, `RunAsync`), registered with `builder.Services.AddRecurringJob<TJob>()`. Each run gets its own scope; inject the DbContext directly.
-- Assume several instances run the job at once: take a bounded batch, reuse the same flow the endpoint uses (aggregate method + ledger call with idempotency key), and on `DbUpdateConcurrencyException` detach the entity and move on.
-- Stop the batch when a dependency is down; the next run continues. Failures are logged and counted (`osfx.job.failures`); the schedule keeps going.
+## Scheduled: one instance runs each time
+
+`osfx add jobs`, then `osfx make:job SendDigest`.
+
+```csharp
+public sealed class SendDigest(AppDb db) : IJob
+{
+    public async Task RunAsync(CancellationToken ct) { /* take everything due, not just today's */ }
+}
+```
+
+```csharp
+// Program.cs
+builder.Services.AddScheduledJob<SendDigest>("0 3 * * *");   // daily, 03:00 UTC
+builder.AddOsfxScheduling<AppDb>();
+// in OnModelCreating, keeping base.OnModelCreating(model): model.MapOsfxScheduling();  then a migration
+```
+
+Failed or missed runs are not repeated.
+
+## Repeated: every instance, with a pause between runs
+
+Implement `IRecurringJob` (`TimeSpan Interval`, `RunAsync`), register with `builder.Services.AddRecurringJob<T>()`. Each run has its own scope.
+
+- Several instances run at once: take a bounded batch, reuse the flow the endpoint uses, and on `DbUpdateConcurrencyException` detach the entity and move on.
+- Stop the batch when a dependency is down. Failures are logged and counted (`osfx.job.failures`); the schedule continues.
+
+Test either: `await app.RunJob<SendDigest>()`.
+
+## Workflows (sagas)
+
+`osfx make:saga <Name>` (needs messaging).
+
+```csharp
+public sealed class Onboarding : OsfxSaga            // not Saga
+{
+    public string Id { get; set; } = "";
+
+    public static (Onboarding, OnboardingTimedOut) Start(StartOnboarding message) =>
+        (new Onboarding { Id = message.Id }, new OnboardingTimedOut(message.Id));
+
+    public void Handle(CompleteOnboarding message) => MarkCompleted();
+    public void Handle(OnboardingTimedOut message) => MarkCompleted();
+
+    public static void NotFound(CompleteOnboarding message) { }   // one per handled message (OSFX024)
+    public static void NotFound(OnboardingTimedOut message) { }
+}
+
+public sealed record StartOnboarding(string Id);
+public sealed record CompleteOnboarding(string Id);
+public sealed record OnboardingTimedOut(string Id) : TimeoutMessage(TimeSpan.FromDays(1));
+```
+
+Map a `DbSet` and key in the DbContext, then `osfx make:migration`. A message finds its saga by `[SagaIdentity]`, `<Saga>Id`, `SagaId` or `Id`. Test a timeout with `bus.InvokeAsync(timeout)`, not by waiting.

@@ -1,5 +1,7 @@
 # Telemetry
 
+<!-- description: What the osfx command line tool sends when you turn statistics on, and how to turn them off. -->
+
 The `osfx` command can send anonymous usage statistics. **It is off until you say yes.** It is only the command line tool: the Osfx packages and the apps you build send nothing.
 
 ## Turning it on or off
@@ -19,6 +21,8 @@ osfx telemetry disable     # also forgets the install id
 | `OSFX_TELEMETRY_DEBUG=1` | Prints what would be sent, and sends nothing |
 
 Without `OSFX_TELEMETRY=1`, nothing is asked or sent in CI, in scripts, with `--non-interactive` or under a coding agent.
+
+Your answer is kept in `~/.osfx/telemetry.json`, or in `$OSFX_HOME/telemetry.json` when that is set.
 
 ## What is sent
 

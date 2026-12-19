@@ -1,5 +1,20 @@
 # The web app (`web/`, from `osfx new --frontend react`)
 
+Docs: https://osfx.dev/docs/guide/frontend, https://osfx.dev/docs/use-cases/add-a-screen
+
+A screen for your own endpoints (there is no `osfx add` for the web app):
+
+```tsx
+// web/src/pages/tenant/projects.tsx
+const { data } = useQuery(listProjectsOptions({ headers: forTenant(slug), query: { Page: page, PageSize: 10 } }));
+const refresh = () => queryClient.invalidateQueries({ queryKey: listProjectsQueryKey({ headers: forTenant(slug) }) });
+
+// web/src/router.tsx, under the tenant route (add it to tenant.addChildren too)
+const projects = createRoute({ getParentRoute: () => tenant, path: "/projects", component: ProjectsPage, staticData: { title: "Projects" } });
+```
+
+Then add the link in `src/layouts/app-shell.tsx`. A response type is named after the operation (`ListProjectsResponse`): take names from `src/api/gen`, don't guess. Tenancy codes such as `tenant_forbidden` are not in `ProblemFor`.
+
 React, TypeScript, Vite+ (`vp`), shadcn/ui on UI SDK (or Base UI, `--ui base-ui`) and Tailwind, TanStack Router and Query. Only when the app has a `web/` folder. Read `web/AGENTS.md` first; for components, the `shadcn` skill.
 
 ## The client is generated, never edited

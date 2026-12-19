@@ -1,5 +1,7 @@
 # OSFX error codes
 
+Docs: https://osfx.dev/docs/reference/analyzers
+
 | Code | Meaning | Fix |
 |---|---|---|
 | OSFX001 | Endpoint has no `[Access]` | Add `[Access(Access.Anyone)]`, `[Access(Access.Authenticated)]` or `[Access("Policy")]` |
@@ -18,7 +20,7 @@
 | OSFX014 | Message queued, never flushed | `SaveChangesAndFlushMessagesAsync()` |
 | OSFX015 | Handler returns a union | Return `Task`; switch inside |
 | OSFX016 | Error codes unknown to OpenAPI | `[Fails(status, "code")]` on `Handle` |
-| OSFX017 | Owned data read for every user | `.OwnedBy(user)`, or `[AllOwners]` if meant |
+| OSFX017 | Owned data read for every user, or a row written that wasn't loaded through `OwnedBy` | Load it with `.OwnedBy(user)`, or `[AllOwners]` if meant |
 | OSFX018 | Bad or shared id prefix | Lowercase and underscores, unique |
 | OSFX019 | `[TypedId]` class without its id | `public PostId Id { get; init; } = PostId.New();` |
 | OSFX020 | Entities with timestamps or soft delete, never switched on | `ConfigureDbContext<AppDb>(o => o.UseOsfxEntities())` |

@@ -1,6 +1,18 @@
 # Aspire
 
+<!-- description: How a new Osfx app runs under Aspire: the AppHost, HTTPS, migrations, service defaults and telemetry. -->
+
 Aspire runs everything around your services; Osfx shapes what's inside them.
+
+## Run an app
+
+You need the Aspire CLI and Docker ([Quickstart](../getting-started.md)). In the app's folder:
+
+```bash
+aspire run
+```
+
+Postgres starts, the migrations are applied, then the API. Open the dashboard it prints for logs and traces. Without Docker, `dotnet run --project src/Shop` runs the API alone on SQLite.
 
 ## AppHost (Aspire 17 format)
 
@@ -16,22 +28,32 @@ Osfx supports both C# AppHost styles and detects which one a repository has (see
 
 Use plain `Microsoft.NET.Sdk` with `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet`; `Aspire.AppHost.Sdk` is obsolete.
 
+The core of a `Shop` app's `AppHost.cs` (the generated one adds HTTPS settings for Scalar):
+
 ```csharp
+using Scalar.Aspire;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
-var db = builder.AddPostgres("postgres").WithDataVolume().WithPgAdmin().AddDatabase("holdsdb");
+var postgres = builder.AddPostgres("postgres").WithDataVolume().WithPgAdmin();
+var db = postgres.AddDatabase("shopdb"); // matches Database.ConnectionName
 
-var holds = builder.AddDotnetProject("holds", "../Holds/Holds.csproj")
-    .WithReference(db).WaitFor(db)
-    .WithHttpHealthCheck("/health");
-
-var migrations = holds.AddEFMigrations("holds-migrations")
-    .WithReference(db).WaitFor(db)
-    .RunDatabaseUpdateOnStart();
-holds.WaitForCompletion(migrations);
+var api = builder.AddDotnetProject("api", "../Shop/Shop.csproj")
+    .WithReference(db)
+    .WaitFor(db)
+    .WithHttpHealthCheck("/health")
+    .WithExternalHttpEndpoints();
 
 if (builder.ExecutionContext.IsRunMode)
-    builder.AddScalarApiReference().WithApiReference(holds);   // Scalar.Aspire
+    builder.AddScalarApiReference().WithApiReference(api);   // Scalar.Aspire
+
+var migrations = api.AddEFMigrations("migrations")
+    .WithReference(db)
+    .WaitFor(db)
+    .RunDatabaseUpdateOnStart()
+    .PublishAsMigrationBundle(publishContainer: true);
+
+api.WaitForCompletion(migrations);
 
 builder.Build().Run();
 ```

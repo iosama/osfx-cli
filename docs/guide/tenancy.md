@@ -1,48 +1,107 @@
 # Tenancy
 
-One app, many customers, kept apart. A **tenant** is a customer organisation (a company, a team, a workspace). A person can belong to several, with a **role** in each, and joins by **invitation**.
+<!-- description: Keep many customer organisations apart in one app: roles, invitations, tenant-filtered data, and a test that proves the isolation. -->
 
-Osfx keeps tenants apart with a **tenant column** in shared tables. Every query on a tenant's data is filtered by the current tenant, and every insert is stamped with it. It is logical isolation: cheap to run and migrate, but the filter is what protects you, so it is built in and tested. If a customer needs their own database, see [what this doesn't do](#what-this-doesnt-do-yet).
+Goal: each customer organisation sees and changes only its own projects.
+
+A **tenant** is a customer organisation (a company, a team, a workspace). A person can belong to several, with a **role** in each, and joins by **invitation**. For the whole job, with invitations, screens and an operator, see [an app for teams](../use-cases/team-app.md).
 
 ## Set it up
 
-`osfx add tenancy` does all of this for an existing app (or `osfx new Shop --with tenancy`): the package, the three lines in `Program.cs`, `model.MapOsfxTenancy()` and the migration. It is not in the defaults. By hand:
+Before you start: the `osfx` CLI ([Quickstart](../getting-started.md)).
+
+### Add tenancy
+
+**New app, with organisation pages:**
+
+```sh
+osfx new Shop --frontend react --with tenancy,mail && cd Shop
+osfx client        # generates the web app's API client
+```
+
+This wires invitations to mail, writes the organisation pages in `web/`, and makes the sample notes tenant-owned. Under `aspire run`, invitations land in a local mail server. (`osfx new Shop --with tenancy` is the same without the web app.)
+
+**Existing app:**
+
+```sh
+osfx add tenancy
+```
+
+It adds the package, the lines in `Program.cs`, `model.MapOsfxTenancy()` and the migration. It leaves your tables alone. It adds **no organisation pages** to a web app, and **no `SendInvitation`**: do the next step.
+
+By hand, these are the lines:
 
 ```csharp
-builder.AddOsfxTenancy<AppDb>(options =>
-{
-    options.AcceptUrl = "https://app.example.com/accept?token={token}";
-    options.SendInvitation = async (invitation, services, ct) =>
-        await services.GetRequiredService<IMailer>().SendAsync(
-            new Email(invitation.Email, $"Join {invitation.TenantName}", $"Accept your invitation: {invitation.Link}"), ct);
-});
-
-var app = builder.Build();
+builder.AddOsfxTenancy<AppDb>();
+// ...
 app.UseOsfx();
 app.UseOsfxTenancy();   // after sign-in is known, before the endpoints
+// ...
 app.MapOsfxTenancy<AppDb>();
 ```
 
-In the model, add the three tables with `model.MapOsfxTenancy()`, switch the context on with `UseOsfxEntities()` (you already have this), then add a migration.
+In the model, add the tables with `model.MapOsfxTenancy()`, have `UseOsfxEntities()` on the context (a new app already does), then add a migration.
 
-Outside Development and Testing you must set `SendInvitation`: without it an invitation is only logged, and there Osfx refuses to start without a way to deliver it.
+### Deliver invitations
+
+Outside Development and Testing the app does not start without `SendInvitation`. In Development and Testing, an invitation without it is only logged.
+
+With [mail](mail.md) (`osfx add mail`), in `Program.cs`:
+
+```csharp
+builder.AddOsfxTenancy<AppDb>(tenancy => tenancy.SendInvitation = (invitation, services, ct) =>
+    services.GetRequiredService<IMailer>().SendAsync(
+        new Email(invitation.Email, $"Join {invitation.TenantName}", $"Accept your invitation: {invitation.Link}"), ct));
+```
+
+`invitation.Link` is built from `Osfx:Tenancy:AcceptUrl` (or `options.AcceptUrl`), with `{token}` in it:
+
+```
+Osfx__Tenancy__AcceptUrl=https://app.example.com/accept?token={token}
+```
+
+The AppHost of an app made with `--frontend react --with tenancy` sets it. `dotnet run` does not, and without it `Link` is empty.
 
 ## Mark what belongs to a tenant
 
+Add `src/Shop/Data/Project.cs`:
+
 ```csharp
-public sealed class Project : ITenanted
+namespace Shop.Data;
+
+/// <summary>ITenanted: it belongs to one tenant. Osfx stamps TenantId on insert and filters every query by it.</summary>
+public sealed class Project : ITenanted, ITimestamped
 {
-    public Guid Id { get; private set; } = Guid.CreateVersion7();
-    public Guid TenantId { get; private set; }     // stamped for you
-    public string Name { get; set; } = "";
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+    public Guid TenantId { get; private set; }
+    public required string Name { get; set; }
+    public DateTime CreatedAt { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
 }
 ```
+
+In `src/Shop/Data/AppDb.cs`, add the set, and the configuration inside `OnModelCreating`:
+
+```csharp
+public DbSet<Project> Projects => Set<Project>();
+```
+
+```csharp
+model.Entity<Project>(project =>
+{
+    project.Property(p => p.Name).HasMaxLength(100);
+    project.HasIndex(p => new { p.TenantId, p.Name }).IsUnique(); // unique per tenant, not across tenants
+});
+```
+
+What `ITenanted` does:
 
 - Queries see only the current tenant's rows. With no tenant, they see nothing.
 - An insert gets the current tenant. With no tenant, saving throws: a place that forgot to set one fails, it doesn't leak.
 - A row can't be moved to another tenant.
-- Make unique indexes include `TenantId`, so two tenants can both have a project called "site".
 - `ExecuteUpdate` and `ExecuteDelete` go through the same filter.
+
+Writes are held to the tenant too: every `UPDATE` and `DELETE` of a tenant row also matches its `TenantId`. So load a row before you change or remove it. An object you build from an id alone matches nothing, and saving it is `409 concurrency_conflict`.
 
 Without a request (a message handler, a job, a seeder), say which tenant you are working for:
 
@@ -53,9 +112,161 @@ using (TenantScope.Use(tenantId))
 
 An admin tool that must look across tenants asks for it by name: `IgnoreQueryFilters([OsfxEntities.TenantFilter])`.
 
-Writes are held to the tenant too: every `UPDATE` and `DELETE` of a tenant row also matches its `TenantId`. So load a row before you change or remove it. An object you build from an id alone matches nothing, and saving it is `409 concurrency_conflict`.
+In an app made with `--with tenancy`, the sample notes are already tenant-owned (`Note : IOwned, ITenanted`), so you have an example to copy. In a modular monolith the sample stays per user.
 
-In an app made with `osfx new --with tenancy`, the sample notes are already tenant-owned (`Note : IOwned, ITenanted`, endpoints behind `[Access("tenant")]`), so you have a working example to copy and its tests show how to call a tenant endpoint. `osfx add tenancy` to an existing app leaves your tables alone. (In a modular monolith the sample stays per user.)
+## Add the endpoints
+
+`[Access("tenant")]` lets any member in. `[Access("tenant:admin")]` needs that role or above (one policy per role).
+
+`src/Shop/Features/Projects/ListProjects.cs`:
+
+```csharp
+using Microsoft.AspNetCore.Http.HttpResults;
+using Shop.Data;
+
+namespace Shop.Features.Projects;
+
+[Endpoint("GET", "/projects")]
+[Access("tenant")]
+public static class ListProjects
+{
+    public sealed record Response(Guid Id, string Name, DateTime CreatedAt);
+
+    // No Where(TenantId == ...): the tenant filter is already there.
+    public static async Task<Ok<Paged<Response>>> Handle([AsParameters] PageQuery page, AppDb db, CancellationToken ct) =>
+        TypedResults.Ok(await db.Projects
+            .OrderBy(p => p.Name).ThenBy(p => p.Id)
+            .ToPageAsync(page, p => new Response(p.Id, p.Name, p.CreatedAt), ct));
+}
+```
+
+`src/Shop/Features/Projects/CreateProject.cs`:
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Shop.Data;
+
+namespace Shop.Features.Projects;
+
+[Endpoint("POST", "/projects")]
+[Access("tenant")] // any member of the tenant named by X-Tenant
+public static class CreateProject
+{
+    public sealed record Input([Required, StringLength(100)] string Name);
+
+    public static async Task<Results<Created<ListProjects.Response>, ProblemHttpResult>> Handle(
+        Input input, AppDb db, CancellationToken ct)
+    {
+        var name = input.Name.Trim();
+        // Sees this tenant's rows only, so another tenant's "Site" does not count.
+        if (await db.Projects.AnyAsync(p => p.Name == name, ct))
+            return Problem.Conflict("project_exists", "A project with this name already exists.");
+
+        var project = new Project { Name = name }; // TenantId is stamped on save
+        db.Projects.Add(project);
+        await db.SaveChangesAsync(ct);
+
+        return TypedResults.Created(Routes.ListProjects(), new ListProjects.Response(project.Id, project.Name, project.CreatedAt));
+    }
+}
+```
+
+`src/Shop/Features/Projects/DeleteProject.cs`:
+
+```csharp
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Shop.Data;
+
+namespace Shop.Features.Projects;
+
+[Endpoint("DELETE", "/projects/{id:guid}")]
+[Access("tenant:admin")] // admin or above; a member gets 403
+public static class DeleteProject
+{
+    public static async Task<Results<NoContent, ProblemHttpResult>> Handle(Guid id, AppDb db, CancellationToken ct)
+    {
+        if (await db.Projects.FirstOrDefaultAsync(p => p.Id == id, ct) is not { } project)
+            return Problem.NotFound("Project");
+
+        db.Projects.Remove(project);
+        await db.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
+    }
+}
+```
+
+Then make the migration:
+
+```sh
+osfx make:migration AddProjects
+```
+
+With a web app, run `osfx client` too. To read the tenant or role in an endpoint, take `ITenantContext` (`Id`, `Slug`, `Role`, `HasRole("admin")`).
+
+## Test it
+
+Keep a test like this for every tenant table. `tests/Shop.Tests/Features/Projects/TenantIsolationTests.cs`:
+
+```csharp
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
+
+namespace Shop.Tests.Features.Projects;
+
+public class TenantIsolationTests(TestApp app) : IClassFixture<TestApp>
+{
+    private sealed record Project(Guid Id, string Name);
+
+    private async Task<HttpClient> OwnerOf(string slug)
+    {
+        var client = app.ClientAs((ClaimTypes.NameIdentifier, $"owner-of-{slug}"));
+        (await client.PostAsJsonAsync(OsfxTenancyRoutes.Tenants, new { name = slug, slug })).EnsureSuccessStatusCode();
+        client.DefaultRequestHeaders.Add(OsfxTenancy.Header, slug);
+        return client;
+    }
+
+    private static async Task<IReadOnlyList<Project>> Projects(HttpClient client) =>
+        (await client.GetFromJsonAsync<Paged<Project>>(Routes.ListProjects()))!.Items;
+
+    [Fact]
+    public async Task Another_tenant_cannot_see_change_or_enter()
+    {
+        var acme = await OwnerOf("acme");
+        var globex = await OwnerOf("globex");
+        var created = await acme.PostAsJsonAsync(Routes.CreateProject(), new { name = "Site" });
+        var id = (await created.Content.ReadFromJsonAsync<Project>())!.Id;
+
+        // See
+        Assert.Empty(await Projects(globex));
+
+        // Change: owner of its own tenant, yet Acme's id does not exist for them.
+        Assert.Equal(HttpStatusCode.NotFound, (await globex.DeleteAsync(Routes.DeleteProject(id))).StatusCode);
+        Assert.Equal("Site", Assert.Single(await Projects(acme)).Name);
+
+        // Enter: naming a tenant you don't belong to is refused, and so is naming none.
+        var intruder = app.ClientAs((ClaimTypes.NameIdentifier, "owner-of-globex"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await intruder.GetAsync(Routes.ListProjects())).StatusCode);
+        intruder.DefaultRequestHeaders.Add(OsfxTenancy.Header, "acme");
+        var refused = await intruder.GetAsync(Routes.ListProjects());
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Contains("\"tenant_forbidden\"", await refused.Content.ReadAsStringAsync());
+
+        // Names are unique per tenant only.
+        Assert.Equal(HttpStatusCode.Created, (await globex.PostAsJsonAsync(Routes.CreateProject(), new { name = "Site" })).StatusCode);
+        var again = await acme.PostAsJsonAsync(Routes.CreateProject(), new { name = "Site" });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Contains("\"project_exists\"", await again.Content.ReadAsStringAsync());
+    }
+}
+```
+
+```sh
+dotnet test
+```
 
 ## Choosing the tenant
 
@@ -67,41 +278,6 @@ A request names its tenant one of two ways. Either way, **membership is checked 
 | An `X-Tenant` header, by id or slug | Tokens, scripts, tests |
 
 A header naming a tenant the caller doesn't belong to is `403 tenant_forbidden`. The routes that manage tenants (`/tenants`, `/invitations`) ignore the header, so a stale one can't lock anyone out of fixing it. A stale cookie is ignored, and the endpoint answers as if no tenant was chosen.
-
-In an endpoint, protect it with the `tenant` policy (any member), or `tenant:admin` (that role or above, one policy per role):
-
-```csharp
-[Endpoint("DELETE", "/projects/{id}")]
-[Access("tenant:admin")]
-public static partial class DeleteProject { ... }
-```
-
-To read the tenant or role, take `ITenantContext` (`Id`, `Slug`, `Role`, `HasRole("admin")`).
-
-## API keys and service tokens
-
-For keys your customers make and revoke themselves, use the [API keys battery](api-keys.md). The below is for a machine identity of your own, such as a service token.
-
-A key acts for one tenant but is no member of it. Authenticate it with your own scheme, giving the principal a name identifier of its own, then say what it may do:
-
-```csharp
-internal sealed class ApiKeyTenant(AppDb db) : ITenantPrincipal
-{
-    public async Task<TenantGrant?> GrantAsync(HttpContext http, CancellationToken ct)
-    {
-        if (http.User.FindFirst("api_key") is not { Value: var id })
-            return null;   // not a key: membership applies as usual
-        var key = await db.ApiKeys.SingleAsync(k => k.Id == Guid.Parse(id), ct);
-        return new TenantGrant(key.TenantId, "member");
-    }
-}
-
-builder.Services.AddScoped<ITenantPrincipal, ApiKeyTenant>();
-```
-
-`[Access("tenant")]`, role policies, data filtering and idempotency then work as for a member. The key needs no `X-Tenant` header, and naming another tenant is `403 tenant_forbidden`. So is a suspended or deleted tenant, and every route where people manage their own tenants (`/tenants`, `/invitations`). Give the lowest role that does the job: a manager role can invite people.
-
-If your key table is `ITenanted`, look the key up with `.IgnoreQueryFilters([OsfxEntities.TenantFilter])`: no tenant is chosen yet.
 
 ## Pages for people who aren't members
 
@@ -130,28 +306,52 @@ Roles are a list, most powerful first. The default is `owner`, `admin`, `member`
 
 | | Who | Route |
 |---|---|---|
-| Create a tenant (you become owner) | Anyone signed in | `POST /tenants` |
+| Create a tenant (you become owner) | Anyone signed in | `POST /tenants` with `{ "name", "slug" }` |
 | My tenants | Anyone signed in | `GET /tenants` |
+| Choose a tenant for this browser | A member | `POST /tenants/{id}/activate` |
 | The roles, and which one manages | Anyone signed in | `GET /tenants/roles` |
 | Delete a tenant | Owner | `DELETE /tenants/{id}` |
 | List members (a page: `?page=&pageSize=`) | Any member | `GET /tenant/members` |
 | Change a role | Manager and above | `PUT /tenant/members/{userId}` |
 | Remove a member | Manager and above | `DELETE /tenant/members/{userId}` |
 | Leave | Any member | `POST /tenant/leave` |
-| Invite | Manager and above | `POST /tenant/invitations` |
+| Invite | Manager and above | `POST /tenant/invitations` with `{ "email", "role" }` |
 | List (a page at a time) or cancel invitations | Manager and above | `GET`, `DELETE /tenant/invitations[/{id}]` |
 | Invitations sent to me | Anyone signed in | `GET /invitations` |
-| Accept or reject | The invited email | `POST /invitations/accept`, `/reject` |
+| Accept or reject, with `{ "token" }` | The invited email | `POST /invitations/accept`, `/reject` |
 
-An invitation is for **one email**, used **once**, and expires (default 7 days). The link carries a random token that is stored only as a hash. Accepting needs the token **and** a signed-in account with the invited email. Set [`ConfirmEmailUrl`](authentication.md) so that an account has to prove its address: without it, whoever holds a leaked link can register the invited address, if it has no account yet, and accept. Inviting someone who already belongs, or already has an open invitation, is refused (`409`).
+A name is 2 to 100 characters. A slug is 2 to 40: lower-case letters, digits and single hyphens.
+
+An invitation is for **one email**, used **once**, and expires (default 7 days). The link carries a random token that is stored only as a hash, so accepting always needs the link. Accepting needs the token **and** a signed-in account with the invited email. Set [`ConfirmEmailUrl`](authentication.md) so that an account has to prove its address: without it, whoever holds a leaked link can register the invited address, if it has no account yet, and accept. Inviting someone who already belongs, or already has an open invitation, is refused (`409`).
 
 Limits, all in `OsfxTenancyOptions`: tenants per person (10), members per tenant (500), open invitations per tenant (100).
 
 Deleting a tenant hides it and ends everyone's access; its data stays until you purge it.
 
-## Test it
+## API keys and service tokens
 
-Sign in with `AddOsfxTestAuth`, send `X-Tenant`, and check that a second tenant sees nothing.
+For keys your customers make and revoke themselves, use [API keys](api-keys.md). The below is for a machine identity of your own, such as a service token.
+
+It acts for one tenant but is no member of it. Authenticate it with your own scheme, giving the principal a name identifier of its own, then say what it may do:
+
+```csharp
+internal sealed class ServiceTokenTenant(AppDb db) : ITenantPrincipal
+{
+    public async Task<TenantGrant?> GrantAsync(HttpContext http, CancellationToken ct)
+    {
+        if (http.User.FindFirst("service_token") is not { Value: var id })
+            return null;   // not a token: membership applies as usual
+        var token = await db.ServiceTokens.SingleAsync(t => t.Id == Guid.Parse(id), ct);   // your own table
+        return new TenantGrant(token.TenantId, "member");
+    }
+}
+
+builder.Services.AddScoped<ITenantPrincipal, ServiceTokenTenant>();
+```
+
+`[Access("tenant")]`, role policies, data filtering and idempotency then work as for a member. No `X-Tenant` header is needed, and naming another tenant is `403 tenant_forbidden`. So is a suspended or deleted tenant, and every route where people manage their own tenants (`/tenants`, `/invitations`). Give the lowest role that does the job: a manager role can invite people.
+
+If your token table is `ITenanted`, look the token up with `.IgnoreQueryFilters([OsfxEntities.TenantFilter])`: no tenant is chosen yet.
 
 ## Messages
 
@@ -205,7 +405,7 @@ Give each tenant its own folder: `files.SaveAsync(TenantScope.Folder("logos"), .
 
 ## Webhooks
 
-A webhook endpoint belongs to an "owner" id. For a tenant's webhooks, use the tenant id as the owner: `outbox.SendWebhookAsync(TenantScope.Required.ToString(), "project.created", data)`, and register URLs with the tenant id as the owner too.
+A webhook endpoint belongs to an "owner" id. For a tenant's webhooks, use the tenant id as the owner, when you register URLs and when you send. See [webhooks](webhooks.md#send).
 
 ## When a user deletes their account
 
@@ -220,11 +420,29 @@ app.MapPost("/admin/tenants/{id}/suspend", async (Guid id, ITenantAdmin tenants)
    .RequireAuthorization("admin");   // a policy only you pass
 ```
 
-`ITenantAdmin` also has `ResumeAsync` and `ListAsync` (every tenant, with member counts). A suspended tenant's members get `403` at once, `POST /tenants/{id}/activate` answers `tenant_suspended`, `GET /tenants` marks it `suspended: true`, and per-tenant jobs skip it. Everything is kept; resuming gives it all back.
+`ITenantAdmin` also has `ResumeAsync` and `ListAsync` (every tenant, with member counts). It takes effect on the next request:
+
+- A request naming the tenant in `X-Tenant` is `403 tenant_forbidden`. A cookie naming it is ignored, so a tenant endpoint refuses with `403`.
+- A `[TenantFromRoute]` page is `404 tenant_not_found`.
+- `POST /tenants/{id}/activate` answers `tenant_suspended`, and `GET /tenants` marks it `suspended: true`.
+- Per-tenant jobs skip it.
+
+Everything is kept; resuming gives it all back.
+
+## Common errors
+
+| What you see | Why |
+|---|---|
+| The app does not start: `Invitations need delivering` | No `SendInvitation` outside Development and Testing |
+| `403` on a tenant endpoint | No tenant named: send `X-Tenant` or activate one |
+| `403 tenant_forbidden` | Not a member, the tenant is suspended, or your role is too low |
+| `409 already_invited` after a failed send | The invitation is saved before `SendInvitation` runs. Cancel it, then invite again |
+| `404 invitation_invalid` | Expired, used, or the signed-in email is not the invited one |
+| `422 tenant_limit` | The person belongs to 10 tenants. Deleted tenants still count |
 
 ## What this doesn't do yet
 
-- **A separate database or schema per tenant.** The tenant column is logical isolation. If a customer needs their own database, that is a different design (a connection per tenant, migrations per tenant), and nothing here prevents adding it later.
+- **A separate database or schema per tenant.** The tenant column is logical isolation: cheap to run and migrate, but the filter is what protects you. If a customer needs their own database, that is a different design (a connection per tenant, migrations per tenant), and nothing here prevents adding it later.
 - Webhook endpoints are tied to a tenant through their owner id, not a foreign key.
 - Roles are fixed per app, not edited at runtime; no teams inside a tenant.
 - No way to act across tenants other than `IgnoreQueryFilters`.

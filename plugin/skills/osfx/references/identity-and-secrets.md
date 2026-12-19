@@ -1,15 +1,32 @@
 # Users, access and secrets
 
-- Everything requires sign-in unless `[Access(Access.Anyone)]`. Roles: define a policy, then `[Access("Editor")]`.
-- Who is calling: `user.UserId()` (cookie or token). Store it as a string (providers don't all use Guids), no foreign key to the users table.
-- A user's own data: the entity is `IOwned` (`OwnerId`). Set `OwnerId = user.UserId()` on create; read and change through `db.Notes.OwnedBy(user)` (OSFX017); remove or update only the row you loaded that way. Someone else's row is a 404; test that with a second user. `[AllOwners]` on `Handle` only for public or admin reads.
-- Register, login, logout, password change and reset, two-factor already exist under `/auth/*` when `Program.cs` has `MapOsfxIdentity` (`Osfx.Identity`). Don't write your own. Email confirmation, email change, passkeys and sign-in providers are switched on by configuration (`Osfx:Identity:ConfirmEmailUrl`, `ChangeEmailUrl`, `PasskeyDomain`, `Providers`). `POST /auth/delete-account` exists too: register an `IAccountDeletionHandler` to remove what the user owns.
-- The DbContext derives from `OsfxIdentityDbContext<AppUser>` and calls `UseUtcDateTimes().UseGuidKeys()` in `ConfigureConventions`; `AppUser` derives from `OsfxUser`. Mail goes through `IEmailSender<AppUser>`. After-registration work: `OnRegistering` / `OnRegistered` in `AddOsfxIdentity`.
-- Tokens for mobile or services come from an identity provider (`Osfx:Auth:Authority`, `Audience`, `RoleClaim`). Never mint tokens from a password.
-- Your own endpoint that checks a password or sends mail: `[EnableRateLimiting(OsfxRateLimits.SignIn)]`.
-- Other origins go in `Osfx:Cors:Origins`.
-- HTTPS everywhere: local URLs are `https://localhost:7080`; don't disable `RequireHttps` or add `AllowHttpAuthority` outside tests.
+Docs: https://osfx.dev/docs/guide/authentication, https://osfx.dev/docs/guide/authorization, https://osfx.dev/docs/guide/security
 
-- Take passwords and tokens as `Secret<string>` in `Input`; call `.Reveal()` only where needed.
-- Without Identity, store passwords as `PasswordHash` (`PasswordHash.Create(secret)`, `PasswordHash.Matches(stored, secret)`).
-- A response type that can reach a `Secret<T>`, `PasswordHash` or Identity user is OSFX004. Return a DTO without it.
+## Roles
+
+```csharp
+// Program.cs
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("Editor", p => p.RequireRole("editor"));
+```
+
+Then `[Access("Editor")]` on the endpoint.
+
+## Who is calling
+
+- `user.UserId()` (cookie or token) is a string; store it as one, with no foreign key to the users table. Own data: [data](data.md).
+- `/auth/*` (register, login, logout, password change and reset, two-factor) exists when `Program.cs` has `MapOsfxIdentity`. Don't write your own.
+- Email confirmation, email change, passkeys and providers are switched on by configuration (`Osfx:Identity:ConfirmEmailUrl`, `ChangeEmailUrl`, `PasskeyDomain`, `Providers`).
+- `POST /auth/delete-account` exists: register an `IAccountDeletionHandler` to remove what the user owns.
+- The DbContext derives from `OsfxIdentityDbContext<AppUser>` and calls `UseUtcDateTimes().UseGuidKeys()` in `ConfigureConventions`; `AppUser` derives from `OsfxUser`. Mail goes through `IEmailSender<AppUser>`. After registration: `OnRegistering` / `OnRegistered` in `AddOsfxIdentity`.
+- A new app has no mail, so password reset is off until `osfx add mail`.
+- Tokens for mobile apps or services come from an identity provider (`Osfx:Auth:Authority`, `Audience`, `RoleClaim`). Never mint tokens from a password.
+
+## Secrets and hardening
+
+- Take passwords and tokens as `Secret<string>` in `Input`; `.Reveal()` only where needed.
+- Without Identity: `PasswordHash.Create(secret)` and `PasswordHash.Matches(stored, secret)`.
+- A response that can reach a `Secret<T>`, `PasswordHash` or Identity user is OSFX004. Return a DTO.
+- Your own endpoint that checks a password or sends mail: `[EnableRateLimiting(OsfxRateLimits.SignIn)]`.
+- Other origins: `Osfx:Cors:Origins`.
+- Local URLs are `https://localhost:7080`. Don't disable `RequireHttps` or set `AllowHttpAuthority` outside tests and a local provider.

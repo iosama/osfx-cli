@@ -1,9 +1,39 @@
 # AI models
 
-`osfx add ai` gives the app an [`IChatClient`](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) to call a model with. For a model that uses your endpoints and asks before it changes anything, see [agents in your app](agents-in-app.md).
+<!-- description: Call a model through IChatClient: local by default, Microsoft Foundry when deployed, with token budgets. -->
+
+Call a model from an endpoint through [`IChatClient`](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai). For a model that uses your endpoints and asks before it changes anything, see [agents in your app](agents-in-app.md).
+
+**You need** an app made with `osfx new Shop`, and for `aspire run` the [model tools](#where-the-model-runs).
+
+## 1. Add it
+
+```bash
+osfx add ai
+```
+
+It adds the package, the model to the AppHost, and this line before `builder.Build()`:
 
 ```csharp
-[Endpoint("POST", "/notes/{id}/summary")]
+builder.AddOsfxAi();   // IChatClient, from ConnectionStrings:chat
+```
+
+`AddOsfxAi("name")` reads another connection string. For vectors, add `builder.AddOsfxEmbeddings();` (`ConnectionStrings:embedding`), which [search](search.md) does for you.
+
+## 2. Call the model
+
+`src/Shop/Features/Notes/SummarizeNote.cs`:
+
+```csharp
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
+using Shop.Data;
+
+namespace Shop.Features.Notes;
+
+[Endpoint("POST", "/notes/{id:guid}/summary")]
 [Access(Access.Authenticated)]
 public static class SummarizeNote
 {
@@ -45,14 +75,16 @@ chat = builder.AddFoundry("foundry").RunAsFoundryLocal("http://127.0.0.1:55588")
     .WithProperties(model => model.LocalModelId = "qwen2.5-0.5b-instruct-generic-gpu:4");
 ```
 
-To use another model, set `ConnectionStrings:chat` for the AppHost, or for the app when you run it alone:
+### Another model
+
+Set `ConnectionStrings:chat` for the AppHost, or for the app when you run it alone:
 
 ```text
 Endpoint=https://<resource>.openai.azure.com;Deployment=<name>;Key=<key>     # Microsoft Foundry
 Endpoint=http://localhost:11434/v1;Model=<name>                              # any OpenAI-compatible server
 ```
 
-An Azure endpoint without a `Key` is called with your Entra sign-in (`az login`) or the app's managed identity. Keep keys in [user secrets](endpoints.md#secrets), not in `appsettings.json`.
+With an `Endpoint` you must name `Deployment` (or `Model`). An Azure endpoint without a `Key` is called with your Entra sign-in (`az login`) or the app's managed identity. Keep keys in [user secrets](endpoints.md#secrets), not in `appsettings.json`.
 
 ## When there is no model
 
@@ -64,10 +96,59 @@ if (!ai.IsAvailable) ... // IAiAvailability
 
 ## Test it
 
-Tests need no model: replace the client with your own `IChatClient` in `TestApp`.
+Tests need no model: register your own `IChatClient` in `TestApp`. A fake that always answers the same text, `tests/Shop.Tests/FakeChat.cs`:
 
 ```csharp
-protected override void ConfigureServices(IServiceCollection services) => services.AddSingleton<IChatClient>(new MyFakeChat());
+using Microsoft.Extensions.AI;
+
+namespace Shop.Tests;
+
+public sealed class FakeChat : IChatClient
+{
+    public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "A short summary.")));
+
+    public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+    public void Dispose() { }
+}
+```
+
+In `tests/Shop.Tests/TestApp.cs`, add `using Microsoft.Extensions.AI;` and `using Microsoft.Extensions.DependencyInjection;`, and this member to the class:
+
+```csharp
+protected override void ConfigureServices(IServiceCollection services) => services.AddSingleton<IChatClient>(new FakeChat());
+```
+
+Then a test for `SummarizeNote`, `tests/Shop.Tests/Features/Notes/SummarizeNoteTests.cs`:
+
+```csharp
+using System.Net.Http.Json;
+using System.Security.Claims;
+
+namespace Shop.Tests.Features.Notes;
+
+public class SummarizeNoteTests(TestApp app) : IClassFixture<TestApp>
+{
+    private sealed record Note(Guid Id);
+    private sealed record Answer(string Summary);
+
+    [Fact]
+    public async Task A_note_is_summarized_by_the_model()
+    {
+        var ana = app.ClientAs((ClaimTypes.NameIdentifier, "ana"));
+        var created = await ana.PostAsJsonAsync(Routes.CreateNote(), new { title = "Standup notes" });
+        var note = (await created.Content.ReadFromJsonAsync<Note>())!;
+
+        var response = await ana.PostAsync(Routes.SummarizeNote(note.Id), null);
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("A short summary.", (await response.Content.ReadFromJsonAsync<Answer>())!.Summary);
+    }
+}
 ```
 
 ## Token budgets
@@ -82,7 +163,8 @@ builder.AddOsfxAiBudget<AppDb>();   // AddOsfxAgents<AppDb>() already does this
 model.MapOsfxAiBudget();            // in OnModelCreating, then add a migration; MapOsfxAgents() already does this
 ```
 
+On SQLite, delete the local database after adding the table (`rm -f src/Shop/shop.db src/Shop/shop.db-*`).
+
 Every call to `IChatClient` or the embedding generator made for a signed-in user or inside a tenant counts, including each round of an agent's tools. The count is in your database, so all instances share it. When nothing is left, the call is not made and the request answers 429 `ai_budget_spent`, with `Retry-After` until midnight UTC.
 
-The limits are 200,000 tokens per user and 2,000,000 per tenant a day, set with [`Osfx:Ai:Budget:*`](../reference/configuration.md). The check is made before a call, so the last one can go over, and calls running at the same moment can each pass it. A server that reports no usage is counted by length, about four characters a token. Work with no user and no tenant, such as a scheduled job, isn't limited.
-
+The limits are 200,000 tokens per user and 2,000,000 per tenant a day, set with [`Osfx:Ai:Budget:*`](../reference/configuration.md) (0 is no limit). The check is made before a call, so the last one can go over, and calls running at the same moment can each pass it. A server that reports no usage is counted by length, about four characters a token. Work with no user and no tenant, such as a scheduled job, isn't limited.

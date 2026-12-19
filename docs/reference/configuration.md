@@ -1,6 +1,17 @@
 # Configuration
 
+<!-- description: Every Osfx setting and connection string with its default, and the options you set in code. -->
+
 Ordinary ASP.NET Core configuration: `appsettings.json`, or environment variables with `__` for `:` (`Osfx__Cors__Origins__0`).
+
+```json
+{
+  "Osfx": {
+    "Cors": { "Origins": ["https://app.example.com"] },
+    "Mail": { "From": "Shop <no-reply@example.com>" }
+  }
+}
+```
 
 ## Settings
 
@@ -39,8 +50,25 @@ Ordinary ASP.NET Core configuration: `appsettings.json`, or environment variable
 | `Osfx:Webhooks:DisableAfterDays` | `5` | Days an endpoint may fail every delivery before [webhooks](../guide/webhooks.md#the-delivery-log-and-switching-off) switches it off |
 | `Osfx:Webhooks:AllowPrivateNetworks` | `true` in Development and Testing, else `false` | Lets [webhooks](../guide/webhooks.md) go to `http://` and private addresses |
 | `Osfx:Mail:From` | `no-reply@localhost` in development | The sender of [mail](../guide/mail.md). Required elsewhere |
-| `ConnectionStrings:clamav` | none | Address of a ClamAV daemon (`host:3310`); when set, files are [scanned](../guide/files.md#scan-for-viruses) |
 | `Osfx:Files:Path` | `.storage` | Folder for [local file storage](../guide/files.md). `ConnectionStrings:files` switches to S3 |
+
+## Connection strings
+
+Under `aspire run`, the AppHost sets the ones its resources provide. Set them yourself elsewhere, for example as `ConnectionStrings__mail`.
+
+| Key | Format | Without it |
+|---|---|---|
+| `ConnectionStrings:<app>db` (`shopdb` for `Shop`) | A Postgres connection string | SQLite |
+| `ConnectionStrings:Default` | A SQLite connection string | `Data Source=shop.db` |
+| `ConnectionStrings:cache` | A Valkey or Redis address | [Caching](../guide/caching.md) and [broadcasting](../guide/broadcasting.md) stay inside one instance |
+| `ConnectionStrings:files` | `Bucket=shop` for Amazon S3, or `Endpoint=...;AccessKey=...;SecretKey=...;Bucket=shop` | Files go to `Osfx:Files:Path` |
+| `ConnectionStrings:clamav` | A ClamAV daemon, `host:3310` | Files are not [scanned](../guide/files.md#scan-for-viruses) |
+| `ConnectionStrings:mail` | `Endpoint=smtp://host:587;Username=...;Password=...` or `smtps://host:465` | Mail is logged in Development and Testing; elsewhere the app does not start |
+| `ConnectionStrings:chat` | `Endpoint=...;Deployment=...;Key=...` | [Model calls](../guide/ai.md) answer `ai_unavailable` |
+| `ConnectionStrings:embedding` | The same format | [Search](../guide/search.md) has no embedding model |
+| `ConnectionStrings:search` | `Endpoint=http://host:6334;Key=...` (Qdrant) | Search answers `search_unavailable` |
+
+`OTEL_EXPORTER_OTLP_ENDPOINT`, the standard OpenTelemetry variable, turns on trace and metric export.
 
 ## In code
 
@@ -56,10 +84,11 @@ builder.AddOsfxIdentity<AppUser, AppDb>(identity =>
 {
     identity.Registration = true;
     identity.PasswordReset = true;
-    identity.ConfirmEmailUrl = null;   // overrides the setting above
-    identity.PasskeyDomain = null;     // overrides the setting above
-    identity.Identity = o => { };      // ASP.NET Core's IdentityOptions
+    identity.AccountDeletion = true;
+    identity.Identity = o => o.Password.RequiredLength = 14; // ASP.NET Core's IdentityOptions
 });
 ```
+
+`identity.ConfirmEmailUrl`, `ChangeEmailUrl`, `PasskeyDomain` and `CookieDomain` can be set here too. A value set in code replaces the setting.
 
 Cookie, token and CORS options can be changed with ASP.NET Core's usual `Configure<TOptions>`.

@@ -1,5 +1,7 @@
 # Project structures
 
+<!-- description: Single project or modular monolith: what osfx new makes, the module rules and how to add modules. -->
+
 `osfx new` makes one of two structures. Both keep the [vertical slice](../concepts.md): an endpoint is one static class, with its data next to it. Neither is layered (no `Core`/`Infrastructure` layers, no repositories): a slice talks to its `DbContext` directly.
 
 | | Single project (default) | Modular monolith |
@@ -8,6 +10,8 @@
 | Use it for | Small services and most new apps | An app whose parts change for different reasons, or are owned by different teams |
 | Boundaries | Folders | Projects, enforced by the compiler and the build |
 | Create | `osfx new Shop` | `osfx new Shop --structure modular-monolith` |
+
+After `osfx new`, run `osfx check` in the app's folder: it builds and tests either structure.
 
 ## Single project
 

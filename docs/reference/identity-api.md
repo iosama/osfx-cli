@@ -1,6 +1,8 @@
 # Identity endpoints
 
-Mapped by `app.MapOsfxIdentity<TUser>()`. They're in your OpenAPI document too. Constants: `OsfxIdentityRoutes`.
+<!-- description: Every identity route: method, path, body, success status and failure codes. -->
+
+Mapped by `app.MapOsfxIdentity<TUser>()`. They're in your OpenAPI document too. Constants: `OsfxIdentityRoutes`. Start with [Authentication](../guide/authentication.md).
 
 ## Accounts and passwords
 

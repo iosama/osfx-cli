@@ -1,6 +1,8 @@
 # Versions
 
-Package versions are pinned centrally in `Directory.Packages.props`.
+<!-- description: The .NET release Osfx supports and the version of every package and container it uses. -->
+
+Osfx needs the .NET 11 SDK. Below are the versions it is built on.
 
 ## Support policy
 
@@ -25,8 +27,12 @@ See Microsoft's [.NET support policy](https://dotnet.microsoft.com/platform/supp
 | Cronos | 0.13.0 | MIT |
 | Bogus | 35.6.5 | Factories (MIT). Added to an app by `osfx make:factory` |
 | Scalar.Aspire | 1.4.3 | The API reference in the AppHost |
-| ASP.NET Core Identity | 11.0.0 | |
-| EF Core, Npgsql provider | 11.0.0 | Npgsql pinned to the EF Core major |
+| ASP.NET Core, Identity | 11.0.1 | |
+| EF Core | 11.0.1 | |
+| Npgsql EF Core provider | 11.0.0 | Npgsql pinned to the EF Core major |
+| ModelContextProtocol.AspNetCore | 2.4.1 | [MCP](../guide/tools.md) |
+| AGUI.Server | 1.0.1 | [In-app agents](../guide/agents-in-app.md) |
+| Qdrant.Client | 1.20.0 | [Search](../guide/search.md) |
 | OpenTelemetry | 1.21.0 | |
 | Roslyn | 5.12.0 | One version for analyzers, CLI, EF tools and Wolverine; no newer than the SDK's compiler |
 | System.CommandLine | 3.0.0 | Parses `osfx` commands |

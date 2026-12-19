@@ -1,55 +1,73 @@
 # Osfx documentation
 
-New here? Do [Getting started](getting-started.md); it takes you from nothing to a tested feature. Then read [How Osfx works](concepts.md).
+<!-- description: Start here. Create a .NET app with Osfx yourself or with a coding agent, then pick the job you need to finish. -->
 
-## I want to…
+Osfx is an opinionated backend stack for .NET: a thin layer over .NET 11 and Aspire, with a CLI, optional batteries and agent skills. Common backend mistakes fail the build.
 
-| | Read |
+## Choose your way in
+
+| I write the code | My coding agent writes the code |
 |---|---|
-| Choose which batteries an app has | [Batteries](guide/modules.md) |
-| Choose one project or a modular monolith; keep module boundaries | [Project structures](guide/structures.md) |
-| Add a React web app with a typed client | [The web app](guide/frontend.md) |
+| 1. [Install](install.md) | 1. [Set up your agent](guide/agents.md#start-from-nothing) |
+| 2. [Getting started](getting-started.md): run a new app and add a feature | 2. [Give it a job](guide/agents.md#work-in-an-app) |
+| 3. [Build your first feature](use-cases/first-feature.md) | 3. [Review what it did](guide/agents.md#review-what-it-did) |
+
+Then pick a job below. [How Osfx works](concepts.md) explains the parts.
+
+## Finish a job
+
+The how-to pages use one app, `Shop`, made by `osfx new`.
+
+| I want to | Read |
+|---|---|
+| Add an entity with create, read, update, delete and tests | [First feature](use-cases/first-feature.md) |
+| Add or rename a column without losing data | [Change the model](use-cases/change-the-model.md) |
+| Let users upload a file and download it again | [Upload a file](use-cases/upload-a-file.md) |
+| Let a customer's server call my API | [Customer API](use-cases/customer-api.md) |
+| Tell customers' servers when something happens, or receive a provider's webhook | [Webhooks for customers](use-cases/webhooks-for-customers.md) |
+| Sell to teams: tenants, invitations, roles, operator | [Team app](use-cases/team-app.md) |
+| Add a page to the web app | [Add a screen](use-cases/add-a-screen.md) |
+| Let an AI agent use my app | [Agent access](use-cases/agent-access.md) |
+| Upgrade an app to a newer Osfx | [Upgrade](use-cases/upgrade.md) |
+
+## Look something up
+
+### Build
+
+| Topic | Read |
+|---|---|
 | Add or change an endpoint, validate input | [Endpoints](guide/endpoints.md) |
 | Return errors clients can rely on | [Results and errors](guide/results-and-errors.md) |
-| Sign users in (password, two-factor, passkeys, other providers), or accept Keycloak tokens | [Authentication](guide/authentication.md) |
-| Decide who may do what; keep users' data apart | [Authorization](guide/authorization.md) |
-| Know what's protected by default; set CORS and limits | [Security](guide/security.md) |
 | Model data, migrate, paginate | [Domain and data](guide/domain-and-data.md) |
-| Do work after the response, reliably | [Messaging](guide/messaging.md) |
-| Run something on a schedule, once across instances | [Jobs](guide/jobs.md) |
-| Cache | [Caching](guide/caching.md) |
-| Store uploads | [File storage](guide/files.md) |
-| Send mail | [Mail](guide/mail.md) |
-| Run a process that waits for events and time | [Workflows](guide/workflows.md) |
-| Call your users' URLs, or accept someone's webhooks | [Webhooks](guide/webhooks.md) |
-| Let AI agents call your API | [Tools](guide/tools.md) |
-| Let each agent have its own key, approved by your user | [Agent Auth](guide/agent-auth.md) |
-| Let a customer's servers call your API | [API keys](guide/api-keys.md) |
-| Call a model from your app | [AI models](guide/ai.md) |
-| Search your data by meaning | [Search](guide/search.md) |
-| Give your app an agent that uses your tools | [Agents in your app](guide/agents-in-app.md) |
-| Push live events to browsers | [Broadcasting](guide/broadcasting.md) |
+| Sign users in: passwords, two-factor, passkeys, providers, Keycloak | [Authentication](guide/authentication.md) |
+| Decide who may do what; keep users' data apart | [Authorization](guide/authorization.md) |
 | Test | [Testing](guide/testing.md) |
-| Use Claude Code, Codex, Copilot or another coding agent | [Coding agents](guide/agents.md) |
-| Run it with Postgres, see logs and traces | [Aspire](guide/aspire.md) |
-| See and support every tenant of a multi-tenant service | [Operator](guide/operator.md) |
-| Decide whether Osfx fits, next to a project template or an `AGENTS.md` file | [Compared with templates](compare/templates.md), [compared with AGENTS.md](compare/agents-md.md) |
-| Fix a build error or odd behavior | [Troubleshooting](troubleshooting.md) |
+| Add a React web app with a typed client | [The web app](guide/frontend.md) |
 
-## Reference
+### Add a capability
 
-[License](license.md) · [Install script](install.md) · [Changelog](changelog.md) · [CLI](reference/cli.md) · [Configuration](reference/configuration.md) · [Identity endpoints](reference/identity-api.md) · [Error codes](reference/error-codes.md) · [Analyzer rules](reference/analyzers.md) · [Versions](reference/versions.md) · [Telemetry](reference/telemetry.md)
+| Topic | Read |
+|---|---|
+| Choose which batteries an app has | [Batteries](guide/modules.md) |
+| Cache, files, mail, live events | [Caching](guide/caching.md), [File storage](guide/files.md), [Mail](guide/mail.md), [Broadcasting](guide/broadcasting.md) |
+| Work after the response, on a schedule, or over days | [Messaging](guide/messaging.md), [Jobs](guide/jobs.md), [Workflows](guide/workflows.md) |
+| Integrations | [API keys](guide/api-keys.md), [Webhooks](guide/webhooks.md) |
+| Multi-tenant service and support access | [Tenancy](guide/tenancy.md), [Operator](guide/operator.md) |
+| AI | [AI models](guide/ai.md), [Search](guide/search.md), [Tools](guide/tools.md), [Agent Auth](guide/agent-auth.md), [Agents in your app](guide/agents-in-app.md) |
 
-## The rules on one screen
+### Ship
 
-- One endpoint is one static class in `Features/<Area>/`, with `[Endpoint]`, `[Access]` and one `Handle`.
-- Input is a record, validated before `Handle` runs.
-- Expected failures are values (unions, `Problem`), never exceptions. Every error has a stable `code`.
-- A user's rows are `IOwned` and read through `.OwnedBy(user)`.
-- Aggregates only where business rules live; change them only through methods.
-- No query inside a loop, no lazy loading, no secrets in responses: the compiler enforces it.
-- Run `osfx check` until it prints `ok`.
+| Topic | Read |
+|---|---|
+| Run with Postgres, see logs and traces | [Aspire](guide/aspire.md) |
+| One project or a modular monolith | [Project structures](guide/structures.md) |
+| Know what's protected by default; set CORS and limits | [Security](guide/security.md) |
+| Fix a build error or odd behaviour | [Troubleshooting](troubleshooting.md) |
 
-## About the project
+### Reference
 
-[Questions and answers](faq.md) · [Report an issue or suggest a change](https://github.com/iosama/osfx-cli/issues)
+[CLI](reference/cli.md), [configuration](reference/configuration.md), [build rules](reference/analyzers.md), [error codes](reference/error-codes.md), [identity endpoints](reference/identity-api.md), [versions](reference/versions.md), [telemetry](reference/telemetry.md)
+
+### About
+
+[Questions and answers](faq.md), [compared with templates](compare/templates.md), [compared with AGENTS.md](compare/agents-md.md), [manifesto](manifesto.md), [license](license.md), [changelog](changelog.md), [report an issue](https://github.com/iosama/osfx-cli/issues)

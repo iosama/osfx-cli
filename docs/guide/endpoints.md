@@ -1,33 +1,108 @@
 # Endpoints
 
-<!-- description: One static class per endpoint: route, access rule, typed results and validation. Built on Minimal APIs, with filters and a Configure hook. -->
+<!-- description: Add an API endpoint: one static class with a route, an access rule, a validated input and typed results. -->
+
+Add an endpoint: one static class with a route, an access rule and typed results.
+
+**You need** an app made by `osfx new Shop` ([Quickstart](../getting-started.md)). The commands run in the `Shop` folder.
+
+To build a whole resource (entity, migration, CRUD, tests), follow [First feature](../use-cases/first-feature.md).
+
+## Read one
+
+Your app already has this file, `src/Shop/Features/Notes/CreateNote.cs`:
 
 ```csharp
-[Endpoint("POST", "/posts")]
-[Access(Access.Authenticated)]
-public static class CreatePost
-{
-    public sealed record Input([Required, StringLength(200)] string Title, [Required] string Body);
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Shop.Data;
 
-    public static async Task<Results<Created<PostResponse>, ProblemHttpResult>> Handle(
+namespace Shop.Features.Notes;
+
+[Endpoint("POST", "/notes")]
+[Access(Access.Authenticated)]
+public static class CreateNote
+{
+    public sealed record Input([Required, StringLength(200)] string Title);
+
+    public static async Task<Created<ShowNote.Response>> Handle(
         Input input, AppDb db, ClaimsPrincipal user, TimeProvider clock, CancellationToken ct)
     {
-        ...
-        return TypedResults.Created(Routes.ShowPost(post.Id), PostResponse.From(post));
+        var note = new Note { OwnerId = user.UserId(), Title = input.Title.Trim(), CreatedAt = clock.GetUtcNow().UtcDateTime };
+        db.Notes.Add(note);
+        await db.SaveChangesAsync(ct);
+
+        return TypedResults.Created(Routes.ShowNote(note.Id), new ShowNote.Response(note.Id, note.Title, note.CreatedAt));
     }
 }
 ```
 
+There is nothing to register. `app.MapFeatures()` in `Program.cs` maps every `[Endpoint]` class.
+
+## Add your own
+
+1. Create the files:
+
+   ```bash
+   osfx make:feature Orders/CreateOrder --project src/Shop
+   ```
+
+   This writes the endpoint and a test. `--method`, `--route` and `--access` override what the name implies; `--no-test` skips the test. See the [CLI reference](../reference/cli.md).
+
+2. Replace the placeholders. The scaffold has a sample `Input` and `Response`; write your own, and your `Handle`.
+
+3. Write the test. The generated one fails with "Write this test." until you do.
+
+4. Check:
+
+   ```bash
+   osfx check
+   ```
+
+## Call it
+
+```bash
+dotnet run --project src/Shop      # https://localhost:7080
+```
+
+In another terminal:
+
+```bash
+curl -c jar -H 'Content-Type: application/json' https://localhost:7080/auth/register \
+  -d '{"email":"ana@example.com","password":"a long enough password"}'                 # 201
+curl -b jar -H 'Content-Type: application/json' https://localhost:7080/notes -d '{"title":"Hello"}'   # 201
+curl -b jar https://localhost:7080/notes                                              # 200, one item
+```
+
+| You get | Meaning |
+|---|---|
+| `401` `unauthenticated` | No sign-in cookie. Register or log in first |
+| `400` `invalid` | The input failed validation; `errors` names the fields |
+| `500` `server_error` after a model change | The local SQLite file has the old schema. See [Migrations](domain-and-data.md#migrations) |
+
+## Common build errors
+
+| Rule | Cause |
+|---|---|
+| OSFX001 | No `[Access]` |
+| OSFX005 | Not a `static class` with exactly one `public static Handle` |
+| OSFX006, OSFX007 | Two endpoints with the same class name, or the same method and route |
+| OSFX008 | `Handle` returns `IResult` or `object`. Declare each outcome |
+| OSFX017 | An [owned](authorization.md#users-own-data) row is read without `.OwnedBy(user)`, or written without being loaded that way |
+
+All of them: [analyzer rules](../reference/analyzers.md).
+
 ## Shape
 
-- A `static class` with exactly one `public static Handle` (OSFX005).
-- `[Endpoint(method, route)]` uses normal ASP.NET route templates: `/posts/{id:guid}`, `/files/{*path}`. A [typed id](domain-and-data.md#ids) needs no constraint: `/posts/{id}`.
-- The class name is the endpoint's name, OpenAPI operation and `Routes` helper. Names must be unique (OSFX006).
+- A `static class` with exactly one `public static Handle`.
+- `[Endpoint(method, route)]` uses normal ASP.NET route templates: `/orders/{id:guid}`, `/files/{*path}`. A [typed id](domain-and-data.md#ids) needs no constraint: `/posts/{id}`.
+- The class name is the endpoint's name, OpenAPI operation and `Routes` helper. Names must be unique.
 - The namespace's last segment (the feature folder) becomes the OpenAPI tag.
 
 ## Access
 
-Every endpoint states who may call it (OSFX001; see [Authorization](authorization.md)):
+Every endpoint states who may call it (see [Authorization](authorization.md)):
 
 | Attribute | Meaning |
 |---|---|
@@ -41,7 +116,9 @@ Bound like Minimal APIs: route values by name, the `Input` record from the JSON 
 
 ## Typed URLs
 
-`Routes.<EndpointName>(args)` is generated from each route template, with typed and escaped parameters: `Routes.ShowPost(42)` gives `/posts/42`. Never hard-code paths.
+`Routes.<EndpointName>(args)` is generated from each route template, with escaped values: `Routes.ShowOrder(order.Id)`. Never hard-code paths.
+
+The route constraint sets the parameter type: `int`, `long`, `bool`, `decimal`, `double`, `float`, `guid`, `datetime`, or a typed id. Without one it is a `string`, even if `Handle` takes an `int`: write `{id:int}`. Optional, default and catch-all parameters are optional arguments.
 
 ## Validation
 
@@ -55,9 +132,9 @@ Nested objects, collection items and dictionary values are validated too, with k
 
 Validators reach services with `context.GetRequiredService<T>()`.
 
-`Handle` must declare typed outcomes (OSFX008). In Development, the API description is served at `/openapi/v1.json`; nested records are named after their endpoint (`CreatePostInput`).
+In Development, the API description is served at `/openapi/v1.json`; nested records are named after their endpoint (`CreateOrderInput`).
 
-**Use async validation only for facts that can't change before the save:** a remote format check, "this program exists for this merchant". Uniqueness, balances and availability belong in `Handle`, backed by a unique index, the ledger or a concurrency token, because two requests can both pass validation and then both save. See [Results and errors](results-and-errors.md).
+**Use async validation only for facts that can't change before the save:** a remote format check, "this program exists for this merchant". Uniqueness, balances and availability belong in `Handle`, backed by a unique index or a concurrency token, because two requests can both pass validation and then both save. See [Results and errors](results-and-errors.md).
 
 ```csharp
 public sealed class KnownProgramAttribute : AsyncValidationAttribute
@@ -118,26 +195,36 @@ It must be `public static void Configure(RouteHandlerBuilder endpoint)` (OSFX029
 
 ## Secrets
 
-Take passwords and tokens as `Secret<string>` (prints `[redacted]`, refuses to serialize). Store passwords as `PasswordHash`. A response type that can reach either, or an Identity user, is OSFX004. A user's own rows need [`OwnedBy`](authorization.md#users-own-data).
+Take passwords and tokens as `Secret<string>` (prints `[redacted]`, refuses to serialize). Store passwords as `PasswordHash`. A response type that can reach either, or an Identity user, is OSFX004. See [Security defaults](security.md#secrets). A user's own rows need [`OwnedBy`](authorization.md#users-own-data).
 
 ## Prefixes and versions
 
 One prefix for every endpoint of a project (in a modular monolith, each module sets its own), in any file, above its namespace or first statement:
 
 ```csharp
-[assembly: RoutePrefix("/api")]   // /posts is served at /api/posts
+[assembly: RoutePrefix("/api")]   // /notes is served at /api/notes
 ```
 
-`Routes.ShowPost(id)` includes it. Identity's routes stay under `/auth`.
+`Routes.ShowNote(id)` includes it. Identity's routes stay under `/auth`.
 
-A version is part of the route. When a change would break callers, add a second endpoint and mark the first:
+A version is part of the route. When a change would break callers, add a second endpoint and mark the old one:
 
 ```csharp
-[Endpoint("GET", "/v2/posts/{id}")]            // class ShowPostV2
-[Endpoint("GET", "/posts/{id}")]               // class ShowPost, kept as it was
+// ShowPost.cs, kept as it was, now marked
+[Endpoint("GET", "/posts/{id}")]
+public static class ShowPost
+{
+    [Deprecated("2026-12-01", Sunset = "2027-06-01")]
+    public static Task<...> Handle(...)
+}
 
-[Deprecated("2026-12-01", Sunset = "2027-06-01")]
-public static Task<...> Handle(...)            // on ShowPost
+// ShowPostV2.cs, the new shape
+[Endpoint("GET", "/v2/posts/{id}")]
+public static class ShowPostV2 { ... }
 ```
 
 The old one keeps answering. The OpenAPI document marks it deprecated, and its responses carry `Deprecation` and `Sunset` headers. Both versions are in one document; Osfx has no header or query-string versioning (use [Asp.Versioning](https://github.com/dotnet/aspnet-api-versioning) if you need that).
+
+## Next
+
+[Results and errors](results-and-errors.md) · [Testing](testing.md)

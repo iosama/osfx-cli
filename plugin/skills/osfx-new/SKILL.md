@@ -20,9 +20,9 @@ The `osfx` tool and the Osfx packages are public. No login is needed.
    A version ending `-daily` is a contributor build from a private feed. If its restore fails with `NU1101` or 401, tell the user to run the daily setup in CONTRIBUTING.md of https://github.com/iosama/osfx-cli. Never print, ask for or write their token.
 3. Ask the user for the app name, then these (or choose the default), before creating:
    - `--structure single|modular-monolith` (default `single`; modular puts each area in its own module with build-enforced boundaries).
-   - `--with cache,files,mail,messaging,webhooks,jobs,tenancy,ai,search,mcp` and `--without identity` (token-only services). Identity can only be chosen now, not added later.
+   - `--with cache,files,mail,broadcasting,messaging,webhooks,jobs,tenancy,ai,search,mcp` and `--without identity` (token-only services). Identity can only be chosen now, not added later.
    - `agents`, `agent-auth`, `api-keys` (needs tenancy), `webhook-inbox` and `operator` add tables: run `osfx add <battery>` after creating, not `--with`.
-   - `--frontend react` also makes a React web app in `web/` (needs Node 22.18+ and pnpm), with `--ui ui-sdk` (default) or `--ui base-ui` for its components. Only now: it can't be added later.
+   - `--frontend react` also makes a React web app in `web/` (needs Node 22.18+ and pnpm), with `--ui ui-sdk` (default) or `--ui base-ui` for its components. Only now: it can't be added later. For organisation pages also pass `--with tenancy,mail` now; `osfx add tenancy` adds none.
    - `--apphost project|file`.
 4. Create and check it; pass every option as an argument, not through prompts:
    ```bash
@@ -32,3 +32,5 @@ The `osfx` tool and the Osfx packages are public. No login is needed.
 5. Tell the user to run `dotnet dev-certs https --trust` once, then `dotnet run --project src/Shop` (https://localhost:7080) or `aspire run` (needs Docker).
 
 The new app already contains the `osfx` skill (`.agents/skills/osfx` and `.claude/skills/osfx`) and `AGENTS.md`. Read its `SKILL.md`, then continue: `osfx map`, then `osfx make:feature <Area>/<VerbNoun>`.
+
+Docs: https://osfx.dev/docs/getting-started (all pages: https://osfx.dev/llms.txt).

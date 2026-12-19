@@ -1,5 +1,7 @@
 # Operator (for whoever runs a multi-tenant service)
 
+Docs: https://osfx.dev/docs/guide/operator
+
 Needs tenancy. Add with `osfx add operator` (not `osfx new --with`: the audit table needs its own migration, which `add` makes; run `osfx make:migration` if it says so).
 
 - Who: `Osfx:Operator:Emails` (a list) or the identity role `operator`. No tenant role grants it. The policy is `operator` (`OsfxOperator.Policy`). Two-factor (`amr` = `mfa`) is required outside Development and Testing, and a listed email counts only when verified (`email_verified` = `true`; Osfx Identity adds it once confirmed).

@@ -1,5 +1,7 @@
 # How Osfx works
 
+<!-- description: The parts of Osfx, what happens to a request, how an app is laid out, and the rules the build enforces. -->
+
 Four parts. Nothing happens by reflection scanning or convention you can't see.
 
 | Part | Does |
@@ -8,6 +10,38 @@ Four parts. Nothing happens by reflection scanning or convention you can't see.
 | **Source generator** | At build time, turns each `[Endpoint]` class into a normal Minimal API mapping (`app.MapFeatures()`) and a typed URL (`Routes.X()`). |
 | **Analyzers** | Turn known mistakes into build errors (`OSFX...`), each saying the fix. |
 | **CLI** | `osfx` creates files and keeps build output short. |
+
+## One endpoint
+
+This is the one a new app comes with:
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Shop.Data;
+
+namespace Shop.Features.Notes;
+
+[Endpoint("POST", "/notes")]
+[Access(Access.Authenticated)]
+public static class CreateNote
+{
+    public sealed record Input([Required, StringLength(200)] string Title);
+
+    public static async Task<Created<ShowNote.Response>> Handle(
+        Input input, AppDb db, ClaimsPrincipal user, TimeProvider clock, CancellationToken ct)
+    {
+        var note = new Note { OwnerId = user.UserId(), Title = input.Title.Trim(), CreatedAt = clock.GetUtcNow().UtcDateTime };
+        db.Notes.Add(note);
+        await db.SaveChangesAsync(ct);
+
+        return TypedResults.Created(Routes.ShowNote(note.Id), new ShowNote.Response(note.Id, note.Title, note.CreatedAt));
+    }
+}
+```
+
+`Osfx` itself needs no `using`: the package adds it to every file. It also makes every `OSFX` rule an error.
 
 ## A request
 
@@ -19,16 +53,46 @@ Four parts. Nothing happens by reflection scanning or convention you can't see.
 ## An app
 
 ```
-Features/<Area>/    one file per endpoint or message handler
-Domain/             aggregates and outcome unions, only where there are real rules
-Data/               DbContext and migrations
+src/Shop/
+  Program.cs          wiring
+  Features/<Area>/    one file per endpoint or message handler
+  Domain/             aggregates and outcome unions, only where there are real rules
+  Data/               DbContext and migrations
+src/Shop.AppHost/     Aspire: Postgres, migrations, the API
+tests/Shop.Tests/     the whole app in memory
 ```
 
-There are no controllers, services-by-default, repositories or mediator. Shared logic is a normal class you write when two features need it.
+There are no controllers, services-by-default, repositories or mediator. Shared logic is a normal class you write when two features need it. For an app split into modules, see [project structures](guide/structures.md).
+
+## Where the data lives
+
+| You run | Database | Schema comes from |
+|---|---|---|
+| `dotnet run --project src/Shop` | SQLite, `src/Shop/shop.db` | The model, when the file is first created. Never updated |
+| `aspire run` | Postgres in a container | EF migrations, applied before the API starts |
+| `dotnet test`, `osfx check` | SQLite, a temporary file | The model |
+
+See [Change the model](use-cases/change-the-model.md).
+
+## Batteries
+
+An app has only what you chose. `osfx new --with cache,jobs` picks at the start; `osfx add mail` adds later. Each one is a package, a line in `Program.cs` and, where needed, an AppHost resource or a migration. See [Batteries](guide/modules.md).
+
+## The rules on one screen
+
+- One endpoint is one static class in `Features/<Area>/`, with `[Endpoint]`, `[Access]` and one `Handle`.
+- Input is a record, validated before `Handle` runs.
+- Expected failures are values (unions, `Problem`), never exceptions. Every error has a stable `code`.
+- A user's rows are `IOwned` and read through `.OwnedBy(user)`.
+- Aggregates only where business rules live; change them only through methods.
+- No query inside a loop, no lazy loading, no secrets in responses: the compiler enforces it.
+- Run `osfx check` until it prints `osfx check: ok`.
+
+Every rule is in the [build rules](reference/analyzers.md).
 
 ## Why unions and `Results<...>`
 
-`Handle`'s signature lists every outcome. The compiler checks that each is handled, and the OpenAPI document is built from the same list, so the contract can't drift from the code.
+`Handle`'s signature lists every outcome. The compiler checks that each is handled, and the OpenAPI document is built from the same list, so the contract can't drift from the code. See [Results and errors](guide/results-and-errors.md).
 
 ## Leaving the paved road
 

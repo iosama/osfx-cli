@@ -1,9 +1,21 @@
 # `osfx` CLI
 
+<!-- description: Every osfx command and flag: new, add, make, migrate, check, client, map, agent, update and telemetry. -->
+
 The `osfx` tool creates apps and features, adds batteries and checks your work. [Install it](../getting-started.md#1-install), then update it with:
 
 ```bash
 osfx update self
+```
+
+## Everyday commands
+
+```bash
+osfx new Shop --with mail,files          # a new app
+osfx make:feature Notes/DeleteNote       # an endpoint and a failing test
+osfx make:migration AddNoteBody          # after you change the model
+osfx add jobs                            # a battery, later
+osfx check                               # build, analyzers, tests
 ```
 
 ## In a terminal, and everywhere else
@@ -22,7 +34,7 @@ Initialize a git repository? [y/n] (y):
 Build and test it now? [y/n] (y):
 ```
 
-`new`, `make:feature` and `make:handler` ask only for what you didn't pass; slow steps show a spinner with the time and what is running.
+Commands ask only for what you didn't pass. Slow steps show a spinner with the time and what is running.
 
 | At a terminal | |
 |---|---|
@@ -31,37 +43,61 @@ Build and test it now? [y/n] (y):
 | `--help` | Tables of commands and options |
 | Run from a folder that isn't a project | `make:*`, `map` and `check` search it and its subfolders, and offer what they find |
 
-Piped output, CI (`CI` set), Claude Code (`CLAUDECODE` set), `OSFX_NON_INTERACTIVE=1` and `--non-interactive` get plain lines instead: no questions, colour or animation, and a missing name is an error. `NO_COLOR` turns off colour only.
+You get plain lines instead when output is piped, `CI`, `CLAUDECODE` or `OSFX_NON_INTERACTIVE` is set, `TERM=dumb`, or you pass `--non-interactive`. Plain mode has no questions, colour or animation, and a missing name is an error. A variable set to `0` or `false` doesn't count. `NO_COLOR` turns off colour only.
 
-Except for `new`, `update self` and `telemetry`, commands take `--project <folder|.csproj>` (default: the current folder). From an app's root, `make:*`, `migrate:*` and `map` use the only app project below; with several and no terminal, the error names them. In a modular monolith the projects are the modules, and `map` indexes all of them.
+## `--project`
+
+Every command except `new`, `update self` and `telemetry` takes `--project <folder|.csproj>`. The default is the current folder.
+
+From an app's root, `make:*`, `migrate:*` and `map` use the only app project below. With several and no terminal, the error names them. In a modular monolith the projects are the modules, and `map` indexes all of them.
 
 ## `osfx new <Name>`
 
 Creates an app: the API with sign-up and sign-in, an [Aspire AppHost](../guide/aspire.md) with Postgres and migrations, tests on SQLite, and the agent skill. It includes only the [batteries](../guide/modules.md) you choose.
 
+```bash
+osfx new Shop --with mail,files --frontend react
+```
+
 | Option | Default |
 |---|---|
-| `--with` | Batteries besides identity, comma separated: `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai`, `search`. Asked for in a terminal |
+| `--with` | Batteries besides identity, comma separated: `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai`, `search`. Asked for in a terminal. The others are added afterwards with [`osfx add`](#osfx-add-battery) |
 | `--without` | Batteries to leave out. `--without identity` makes a service that takes tokens from an identity provider |
 | `--apphost` | `project`; `file` writes a single `apphost.cs` |
-| `--structure` | `single`, or `modular-monolith`: an API project and modules that own their endpoints, domain and data. See [project structures](../guide/structures.md). |
+| `--structure` | `single`, or `modular-monolith`: an API project and modules that own their endpoints, domain and data. See [project structures](../guide/structures.md) |
+| `--module` | With `modular-monolith`: the first module's name. `Core` (the default) gives `<App>.Core`, `Posts` gives `<App>.Posts` |
 | `--frontend` | `react`: also create `web/` (Vite+, React, shadcn/ui) and serve it with the API through the AppHost. See [the web app](../guide/frontend.md) |
 | `--ui` | With `--frontend react`: the library under shadcn/ui, `ui-sdk` (default) or `base-ui` |
-| `--module` | With `modular-monolith`: the first module's name; `Core` gives `<App>.Core`, `Posts` gives `<App>.Posts` |
 | `--output`, `-o` | A folder named after the app |
 
 The name is letters and digits, starting with a capital, at most 40 characters, and not `Osfx`. It won't write into a folder that isn't empty.
 
 ## `osfx add <battery>...`
 
-In a modular monolith, add `--project src/Shop.Core` (the module that owns the data).
+Adds batteries to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and a migration for new tables.
 
-Adds `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai`, `agents`, `search`, `webhook-inbox`, `api-keys`, `agent-auth` or `operator` to an existing app: the package, the line in `Program.cs`, the AppHost resource (either style), and for `jobs`, `webhooks`, `webhook-inbox`, `tenancy`, `api-keys`, `agents`, `agent-auth` and `operator` the migration for their tables. See [choosing batteries](../guide/modules.md).
+```bash
+osfx add files jobs
+osfx add files --project src/Shop.Core   # modular monolith: the module that owns the data
+```
+
+Batteries: `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `webhook-inbox`, `jobs`, `tenancy`, `api-keys`, `ai`, `search`, `agents`, `mcp`, `agent-auth`, `operator`. Without a name, a terminal asks which. What each does: [choosing batteries](../guide/modules.md).
+
+| Battery | Also |
+|---|---|
+| `webhooks`, `webhook-inbox` | Adds `messaging` |
+| `api-keys`, `operator` | Adds `tenancy` |
+| `search`, `agents` | Adds `ai` |
+| `agent-auth` | Needs identity, which is chosen at `osfx new` and can't be added |
+| `mail` | Switches password reset back on in an app created without mail |
+| `operator` | In an app with `web/`, also creates the `operator/` console |
+
+A migration is created for `jobs`, `webhooks`, `webhook-inbox`, `tenancy`, `api-keys`, `agents`, `agent-auth` and `operator`.
 
 | Option | Default |
 |---|---|
 | `--project` | The current folder |
-| `--no-migration` | Don't create the migration for the battery's tables |
+| `--no-migration` | Don't create the migration for the batteries' tables; run `osfx make:migration` yourself |
 
 It changes nothing it isn't sure about, prints the lines to add by hand and exits with 1. Running it twice is harmless.
 
@@ -78,14 +114,32 @@ In a modular monolith, adds a module and its `.Contracts` project: the solution 
 
 Creates `Features/<Area>/<ClassName>.cs`, plus a failing test in `<App>.Tests` if that project exists.
 
+```
+$ osfx make:feature Notes/DeleteNote
+created src/Shop/Features/Notes/DeleteNote.cs  (DELETE /notes/{id:guid})
+created tests/Shop.Tests/Features/Notes/DeleteNoteTests.cs  (fails until written)
+```
+
 | Option | Default |
 |---|---|
-| `--method` | From the class name: Create/Add/Register → POST, Update/Edit → PUT, Delete/Remove → DELETE, otherwise GET |
-| `--route` | `/<area>`; Show/Get/Update/Delete add `/{id:guid}`, or `/{id}` with the entity's typed id when it has `[TypedId]` (`Posts` → `PostId`); other verbs add `/<class-name>` |
+| `--method` | From the class name's first word, below |
+| `--route` | From the folder and the class name, below |
 | `--access` | `authenticated` (or `anyone`, or a policy name) |
 | `--no-test` | Skip the test file |
 | `--tool` | Also mark it a [tool](../guide/tools.md) for AI agents |
 | `--tool-only` | A tool with no HTTP endpoint |
+
+| Class name starts with | Method | Route, for the folder `Notes` |
+|---|---|---|
+| `List` | GET | `/notes` |
+| `Create`, `Add` | POST | `/notes` |
+| `Show`, `Get` | GET | `/notes/{id:guid}` |
+| `Update`, `Edit`, `Rename`, `Replace` | PUT | `/notes/{id:guid}` |
+| `Delete`, `Remove` | DELETE | `/notes/{id:guid}` |
+| `Register`, `Login`, `Logout`, `Send`, `Publish` | POST | `/notes/<class-name>` |
+| anything else | GET | `/notes/<class-name>` |
+
+When the entity has `[TypedId]` (folder `Posts`, id `PostId`), `{id:guid}` becomes `{id}`.
 
 It refuses to overwrite an existing file or reuse a method and route that's already taken.
 
@@ -105,7 +159,7 @@ Fake data. See [factories and seeders](../guide/testing.md#fake-data-and-seeders
 
 ## `osfx make:agent <Area>/<ClassName>`
 
-Creates an [agent](../guide/agents-in-app.md): a `POST` endpoint that runs a model with your `[Tool]` classes, and a failing test. `--route`, `--access` (`authenticated`, `anyone` or a policy name) and `--no-test` work as in `make:feature`.
+Creates an [agent](../guide/agents-in-app.md): a `POST` endpoint that runs a model with your `[Tool]` classes, and a failing test. `--route` (default: `/<class-name>`), `--access` (`authenticated`, `anyone` or a policy name) and `--no-test`.
 
 ## `osfx make:job <Name>`
 
@@ -121,11 +175,57 @@ Creates a [workflow](../guide/workflows.md) in `Sagas/`: its start message, a co
 
 | Command | Does |
 |---|---|
-| `make:migration AddPostTags` | Adds a migration in `Data/Migrations`, and warns when it can lose data (a dropped column or table) |
+| `make:migration AddNoteBody` | Adds a migration in `Data/Migrations`, and warns when it can lose data (a dropped column or table) |
 | `migrate:status` | Lists migrations; exit code 1 if the model changed without one (use it in CI) |
 | `migrate:remove` | Removes the last migration's files, without connecting to a database. Only for one that no database has applied |
 
 There is no command to apply them: the [AppHost](../guide/aspire.md) does that before the app starts.
+
+## `osfx check`
+
+Builds (with analyzers), then runs tests, and prints one line per problem:
+
+```
+error OSFX002 Features/Notes/Report.cs:14 'CountAsync' runs a query on every loop iteration (N+1). ...
+FAIL Shop.Tests.Features.Notes.CreateNoteTests.CreateNote_works (tests/Shop.Tests/Features/Notes/CreateNoteTests.cs:33): Expected 201 but got 400
+osfx check: tests failed (11 passed, 1 failed)
+```
+
+In an app with a web app, it also runs `pnpm run check` in `web/` and `operator/` before the tests. If one isn't set up yet, it says so and skips it: run `osfx client`.
+
+Every place that switches a rule off (`[AllOwners]`, `#pragma warning disable OSFX…`, `[SuppressMessage]`, `NoWarn`, a lowered severity) is listed before the verdict, each time. It doesn't fail the check; it makes sure the skip is seen:
+
+```
+1 rule skipped (check that each is meant):
+  [AllOwners]  src/Shop/Features/Notes/ListEveryonesNotes.cs:9
+osfx check: ok (12 passed, 0 failed)
+```
+
+| Option | Use |
+|---|---|
+| `--filter "Category!=Aspire"` | Passed to `dotnet test` |
+| `--no-tests` | Build and analyze only |
+| `--warnings` | Also print warnings |
+| `--max <n>` | Most problems to print (default 30) |
+| `-p:Name=Value` | Passed to `dotnet build` and `dotnet test`. `/p:` and `--property:` work too |
+
+A file-based `apphost.cs` is compiled too, since no solution includes it.
+
+Exit code 0 means everything passed.
+
+## `osfx client`
+
+In an app with a web app: refreshes `web/openapi.json` from the API and regenerates `web/src/api` (the types and the typed error codes), and `operator/` when the app has one. Needs Node 22.18+ and pnpm. See [the web app](../guide/frontend.md).
+
+It reads the API through the `ContractFile` test in `tests/`, which `osfx new --frontend react` writes. Keep that file.
+
+## `osfx map`
+
+Prints a compact index of the project: endpoints (method, route, class, access, file), models from `DbSet`s with their fields, features, and the [AppHost](../guide/aspire.md#how-osfx-finds-the-apphost) with its style (`project` or `file`). Message handlers are listed too, and the identity endpoints if mapped. `--out <file>` also writes it to a file. Run it before exploring a codebase.
+
+## `osfx agent init`, `agent update`
+
+Writes the agent skill to `.agents/skills/osfx` and `.claude/skills/osfx` (`osfx new` does this already). In an app whose `web/` is on UI SDK or Base UI, also the `shadcn` skill, and `ui-sdk` for UI SDK. `init` keeps files you changed; `update` replaces them with this tool's version. `--global` writes to your home folder instead, adding the `osfx-new` skill. See [coding agents](../guide/agents.md).
 
 ## `osfx update self`
 
@@ -137,50 +237,12 @@ Updates the `osfx` command to the newest version, the way it was installed:
 | The install script (`~/.osfx/bin`) | Downloads the release archive for your system from GitHub, checks its SHA-256 and replaces the binary |
 | Anything else | Says so and prints the command to use; it doesn't guess |
 
-`--check` only says whether a newer version exists; for a dotnet tool it asks the feed's search, which can lag a few minutes behind a new release, so `osfx update self` itself is the reliable way to get the newest. `--version 0.5.3-preview` installs that version instead of the newest; a dotnet tool can also go back to a lower one. A released `osfx` looks only on NuGet.org; a daily build (`-daily`) looks on all your NuGet sources. Prereleases count: while every version is a prerelease, the newest is the newest. After an update, run `osfx agent update` in your apps so the skill matches.
+`--check` only says whether a newer version exists. For a dotnet tool it asks the feed's search, which can lag a few minutes behind a new release, so `osfx update self` itself is the reliable way to get the newest.
+
+`--version 0.5.3-preview` installs that version instead of the newest; a dotnet tool can also go back to a lower one.
+
+A released `osfx` looks only on NuGet.org; a daily build (`-daily`) looks on all your NuGet sources. Prereleases count: while every version is a prerelease, the newest is the newest. After an update, run `osfx agent update` in your apps so the skill matches.
 
 ## `osfx telemetry status`, `enable`, `disable`
 
 Anonymous usage statistics, off unless you turn them on. [What is collected](telemetry.md).
-
-## `osfx agent init`, `agent update`
-
-Writes the agent skill to `.agents/skills/osfx` and `.claude/skills/osfx` (`osfx new` does this already). In an app whose `web/` is on UI SDK or Base UI, also the `shadcn` skill, and `ui-sdk` for UI SDK. `init` keeps files you changed; `update` replaces them with this tool's version. `--global` writes to your home folder instead, adding the `osfx-new` skill. See [coding agents](../guide/agents.md).
-
-## `osfx check`
-
-Builds (with analyzers), then runs tests, and prints one line per problem:
-
-```
-error OSFX002 Features/Posts/Report.cs:14 'CountAsync' runs a query on every loop iteration (N+1). ...
-FAIL Blog.Tests.PostsTests.Creates (Features/Posts/PostsTests.cs:33): Expected 201 but got 400
-osfx check: tests failed (11 passed, 1 failed)
-```
-
-Every place that switches a rule off (`[AllOwners]`, `#pragma warning disable OSFX…`, `[SuppressMessage]`, `NoWarn`, a lowered severity) is listed before the verdict, each time. It doesn't fail the check; it makes sure the skip is seen:
-
-```
-1 rule skipped (check that each is meant):
-  [AllOwners]  src/Blog/Features/Posts/ListEveryonesPosts.cs:9
-osfx check: ok (12 passed, 0 failed)
-```
-
-| Option | Use |
-|---|---|
-| `--filter "Category!=Aspire"` | Passed to `dotnet test` |
-| `--no-tests` | Build and analyze only |
-| `--warnings` | Also print warnings |
-| `--max <n>` | Most problems to print (default 30) |
-| `-p:Name=Value` | Passed to `dotnet build` and `dotnet test` |
-
-A file-based `apphost.cs` is compiled too, since no solution includes it.
-
-Exit code 0 means everything passed.
-
-## `osfx client`
-
-In an app with a web app: refreshes `web/openapi.json` from the API (by running the `ContractFile` test with `OSFX_UPDATE_CONTRACT=1`) and regenerates `web/src/api` (the types and the typed error codes). Needs Node 22.18+ and pnpm. See [the web app](../guide/frontend.md).
-
-## `osfx map`
-
-Prints a compact index of the project: endpoints (method, route, class, access, file), models from `DbSet`s with their fields, features, and the [AppHost](../guide/aspire.md#how-osfx-finds-the-apphost) with its style (`project` or `file`). Message handlers are listed too, and the identity endpoints if mapped. `--out <file>` also writes it to a file. Run it before exploring a codebase.

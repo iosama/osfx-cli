@@ -1,6 +1,12 @@
 # Error codes
 
+<!-- description: Every error code an Osfx app answers, with its HTTP status and when you get it. -->
+
 Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc9457) with a `code`. Branch on the code, never on the message. Codes are never renamed.
+
+```json
+{ "status": 404, "title": "Not found", "detail": "The resource was not found.", "code": "not_found" }
+```
 
 | `code` | Status | When |
 |---|---|---|
@@ -51,6 +57,21 @@ Every error is [`application/problem+json`](https://www.rfc-editor.org/rfc/rfc94
 | `result_too_large` | 422 | A [tool](../guide/tools.md) answered more than a model should read: ask for less |
 | `server_error` | 500 | A bug or outage; quote the `traceId` |
 | `unavailable` | 503 | A dependency is down |
+| `cannot_lock_yourself` | 409 | An [operator](../guide/operator.md) tried to lock their own account |
+| `cookie_not_accepted` | 401 | [MCP](../guide/tools.md) takes a token in the `Authorization` header, not a cookie |
+| `http_<status>` | that status | A status with no code of its own, such as `http_413` |
+
+## Refused files
+
+`IFileStore` returns a `FileRefused` with one of these codes. Your endpoint picks the status. The [file guide](../guide/files.md) uses `422`.
+
+| `code` | When |
+|---|---|
+| `file_type_not_allowed` | The type isn't accepted, or the bytes don't match it |
+| `file_too_large` | Over the rules' size limit |
+| `file_empty` | The file has no bytes |
+| `file_not_uploaded` | Nothing arrived for a direct upload |
+| `file_infected` | The virus scanner found something |
 
 ## After signing in with a provider
 

@@ -1,8 +1,10 @@
 # Getting started
 
+<!-- description: Create a .NET app with Osfx, run it, sign in with curl, and add a tested delete endpoint. -->
+
 From nothing to a signed-in, tested feature. About ten minutes.
 
-**You need:** the .NET 11 SDK. For step 6 only: the [Aspire CLI](https://aspire.dev) and Docker or OrbStack.
+**You need:** the [.NET 11 SDK](https://dotnet.microsoft.com/download). For step 6 only: the [Aspire CLI](https://aspire.dev) and Docker or OrbStack.
 
 ## 1. Install
 
@@ -17,11 +19,19 @@ Or, if you prefer a .NET tool:
 dotnet tool install -g Osfx.Cli --prerelease
 ```
 
-Check it:
+On macOS and Linux the script does not change your PATH. It prints the line to add:
+
+```bash
+echo 'export PATH="$HOME/.osfx/bin:$PATH"' >> ~/.zshrc    # or ~/.bashrc
+```
+
+Open a new terminal, then check it:
 
 ```bash
 osfx --version
 ```
+
+More in [Install](install.md).
 
 ## 2. Create an app
 
@@ -37,7 +47,7 @@ osfx check
 
 ```
 src/Shop/
-  Program.cs                 six lines of wiring
+  Program.cs                 the wiring
   Data/                      AppDb, AppUser, Note, migrations
   Features/Notes/            CreateNote, ShowNote, ListNotes: one file per endpoint
 src/Shop.AppHost/            Postgres, migrations and the API, for `aspire run`
@@ -58,7 +68,9 @@ dotnet dev-certs https --trust
 dotnet run --project src/Shop      # https://localhost:7080, uses SQLite
 ```
 
-Plain `http://localhost:5080` redirects to HTTPS.
+Plain `http://localhost:5080` redirects to HTTPS. On Linux, certificate trust is partial; see [Troubleshooting](troubleshooting.md#aspire).
+
+`dotnet run` keeps its data in `src/Shop/shop.db`. It creates that file from your model once and never migrates it. After you change the model, see [Change the model](use-cases/change-the-model.md).
 
 ## 5. Call it
 
@@ -157,10 +169,32 @@ public class DeleteNoteTests(TestApp app) : IClassFixture<TestApp>
 osfx check
 ```
 
-`ClientAs` signs a test in as anyone without passwords. `Routes.DeleteNote(id)` was generated from the endpoint's route.
+It ends with `osfx check: ok`. `ClientAs` signs a test in as anyone without passwords. `Routes.DeleteNote(id)` was generated from the endpoint's route.
+
+To try it by hand, start the app again (step 4) and use an `id` from your list:
+
+```bash
+curl -i -b jar -X DELETE https://localhost:7080/notes/<id>      # 204; again: 404
+```
+
+## If you see
+
+| You see | Do |
+|---|---|
+| `osfx: command not found` | Add it to your PATH (step 1) |
+| `curl` rejects the certificate | `dotnet dev-certs https --trust` |
+| `401` `unauthenticated` | Pass `-b jar`. If you deleted `shop.db`, register again |
+| Register answers `400`, "Email is already registered." | You have an account. Sign in: the same call to `/auth/login` with `-c jar` |
+| `500` `server_error`, and the log says `no such table` or `no such column` | The model changed. Stop the app, delete `src/Shop/shop.db` and `src/Shop/shop.db-*` (local data is lost), start again |
+| `'Routes' does not contain a definition for ...` | Fix the `OSFX` error on that endpoint first |
+| `Container runtime 'docker' could not be found` | Start Docker or OrbStack |
+| The app logs `The encryption operation failed` after a macOS `curl` call that worked | Add `--http1.1` to `curl` |
+
+More in [Troubleshooting](troubleshooting.md).
 
 ## Next
 
+- [Build your first feature](use-cases/first-feature.md): your own entity, with create, read, update, delete and tests.
+- [Change the model](use-cases/change-the-model.md): add or rename a column without losing data.
+- [Coding agents](guide/agents.md): let an agent do the next one.
 - [How Osfx works](concepts.md)
-- [Authentication](guide/authentication.md): password reset, your own mail, Keycloak.
-- [Domain and data](guide/domain-and-data.md): change the model and add a migration.

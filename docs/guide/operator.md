@@ -1,25 +1,119 @@
 # Operator
 
-For whoever runs a multi-tenant service, not its customers. The operator sees every tenant, suspends and resumes them, and leaves a trail of what they did. It needs [tenancy](tenancy.md).
+<!-- description: Run a multi-tenant service: name your operators, suspend and resume tenants, read the audit log, and help a customer with a support session. -->
+
+Goal: you, who run the service, suspend a tenant and see it in the audit log.
+
+The operator is not a customer. The operator sees every tenant, suspends and resumes them, and leaves a trail of what they did.
+
+## Before you start
+
+- An app with [tenancy](tenancy.md). The test below uses the `Project` endpoints from that page.
+- [Mail](mail.md) (`osfx add mail`), to verify an operator's email and to send password resets.
+
+## 1. Add the battery
 
 ```bash
-osfx add operator        # the package, three lines in Program.cs, a migration for the audit table, and, if the app has a web/ folder, the console
+osfx add operator
 ```
 
-`osfx new` doesn't take it: the audit table isn't in a new app's ready-made first migration, so it comes afterwards (the add command makes the migration).
+It adds the package, the lines in `Program.cs`, a migration for the audit table, and, if the app has a `web/` folder, the [console](#the-operator-console). `osfx new` doesn't take it: add it afterwards.
 
-## Who is an operator
+The core lines are:
+
+```csharp
+builder.AddOsfxOperator<AppDb>();     // Program.cs
+app.MapOsfxOperator<AppDb>();         // after app.MapOsfxTenancy<AppDb>()
+model.MapOsfxOperator();              // OnModelCreating
+```
+
+## 2. Name the operators
 
 Someone you name on the server, in one of two ways:
 
 - `Osfx:Operator:Emails`, a list in configuration (`["ana@example.com"]`, or `Osfx__Operator__Emails__0` in the environment), or
 - the identity role `operator`, which you give with the identity APIs, never from a tenant.
 
-**A listed email must be verified** outside Development and Testing (the `email_verified` claim is `true`), so registering an operator's address does not make someone an operator. Osfx Identity adds the claim once the address is confirmed: by the confirmation link, a provider sign-in or a password reset. With no `ConfirmEmailUrl`, use forgot password once, then sign in again. If someone else registered the address first, delete that account instead: a passkey they added would survive the reset. An identity provider of your own has to send the claim. `RequireVerifiedEmail = false` turns the check off.
-
 No tenant role grants it, and a tenant's owner is not an operator. The check is a policy named `operator` (`OsfxOperator.Policy`) on every endpoint below.
 
-**Two-factor is required** outside Development and Testing: the sign-in must have used a second factor (`amr` is `mfa`), so a stolen password alone doesn't open every tenant. Turn it off with `RequireTwoFactor = false` in `AddOsfxOperator`, and don't.
+**A listed email must be verified** outside Development and Testing (the `email_verified` claim is `true`), so registering an operator's address does not make someone an operator. Osfx Identity adds the claim once the address is confirmed: by the confirmation link, a provider sign-in or a password reset. With no `ConfirmEmailUrl`, use forgot password once, then sign in again. If someone else registered the address first, delete that account instead: a passkey they added would survive the reset. An identity provider of your own has to send the claim. `RequireVerifiedEmail = false` turns the check off.
+
+**Two-factor is required** outside Development and Testing: the sign-in must have used a second factor (`amr` is `mfa`), as a password followed by a two-factor code does. So a stolen password alone doesn't open every tenant. Turn it off with `RequireTwoFactor = false` in `AddOsfxOperator`, and don't.
+
+## 3. Call it
+
+Register the listed address in your app, then call with its cookie. In Development, no verification or second factor is asked.
+
+SQLite does not apply the new migration to an existing database, so delete it first.
+
+```sh
+rm -f src/Shop/shop.db src/Shop/shop.db-*
+Osfx__Operator__Emails__0=operator@example.com dotnet run --project src/Shop
+```
+
+```sh
+B=https://localhost:7080; H='Content-Type: application/json'
+curl --http1.1 -c op -H "$H" $B/auth/register -d '{"email":"operator@example.com","password":"a long enough password"}'
+curl --http1.1 -b op $B/operator/tenants
+```
+
+The second call lists every tenant. Use the address your app printed.
+
+## 4. Test it
+
+In `tests/Shop.Tests/TestApp.cs`, add to `ConfigureSettings`:
+
+```csharp
+settings["Osfx:Operator:Emails:0"] = "operator@example.com";
+```
+
+`tests/Shop.Tests/Features/Projects/OperatorTests.cs`:
+
+```csharp
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
+
+namespace Shop.Tests.Features.Projects;
+
+public class OperatorTests(TestApp app) : IClassFixture<TestApp>
+{
+    private sealed record Tenant(Guid Id, string Slug, bool Suspended);
+
+    [Fact]
+    public async Task Suspend_resume_and_audit()
+    {
+        var owner = app.ClientAs((ClaimTypes.NameIdentifier, "ana"), (ClaimTypes.Email, "ana@example.com"));
+        var created = await owner.PostAsJsonAsync(OsfxTenancyRoutes.Tenants, new { name = "Acme", slug = "acme" });
+        var id = (await created.Content.ReadFromJsonAsync<Tenant>())!.Id;
+        owner.DefaultRequestHeaders.Add(OsfxTenancy.Header, "acme");
+
+        var operatorClient = app.ClientAs(
+            (ClaimTypes.NameIdentifier, "op"), (ClaimTypes.Email, "operator@example.com"), ("email_verified", "true"));
+        string Route(string template) => template.Replace("{id}", id.ToString());
+
+        // Owning a tenant does not make you an operator.
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(OsfxOperatorRoutes.Tenants)).StatusCode);
+
+        var suspended = await operatorClient.PostAsJsonAsync(Route(OsfxOperatorRoutes.Suspend), new { reason = "unpaid invoice" });
+        Assert.Equal(HttpStatusCode.NoContent, suspended.StatusCode);
+
+        var refused = await owner.GetAsync(Routes.ListProjects());
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Contains("\"tenant_forbidden\"", await refused.Content.ReadAsStringAsync());
+
+        app.Clock.Advance(TimeSpan.FromMinutes(1)); // the test clock stands still; the log is ordered by time
+        var resumed = await operatorClient.PostAsJsonAsync(Route(OsfxOperatorRoutes.Resume), new { reason = "paid" });
+        Assert.Equal(HttpStatusCode.NoContent, resumed.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(Routes.ListProjects())).StatusCode);
+
+        var log = await operatorClient.GetFromJsonAsync<Paged<OperatorAuditResponse>>($"{OsfxOperatorRoutes.Audit}?tenantId={id}");
+        Assert.Equal(
+            [("tenant.resume", "paid"), ("tenant.suspend", "unpaid invoice")],
+            log!.Items.Select(e => (e.Action, e.Detail!)));
+    }
+}
+```
 
 ## Endpoints
 
@@ -30,14 +124,14 @@ No tenant role grants it, and a tenant's owner is not an operator. The check is 
 | Resume | `POST /operator/tenants/{id}/resume` |
 | The audit log, newest first, paged, `?tenantId=` | `GET /operator/audit` |
 | A tenant's usage: members, open invitations, and your own counts | `GET /operator/tenants/{id}/usage` |
-| Scheduled jobs and when each last ran (needs `AddOsfxScheduling`) | `GET /operator/jobs` |
+| Scheduled jobs and when each was last due (needs `AddOsfxScheduling`) | `GET /operator/jobs` |
 | Users across tenants, `?search=` (email), paged, with how many tenants each is in | `GET /operator/users` |
 | Lock (until unlocked, and it ends their sessions), unlock, each with an optional `{ "reason" }` | `POST /operator/users/{id}/lock`, `.../unlock` |
-| Mail a password reset code (you never see it) | `POST /operator/users/{id}/reset-password` |
+| Mail a password reset code (you never see it; needs mail) | `POST /operator/users/{id}/reset-password` |
 
 The user routes come from `app.MapOsfxOperatorUsers<AppDb, AppUser>()` (`osfx add operator` writes it when the app has identity). You can't lock your own account. Lock, unlock and reset are in the audit log (`user.lock`, `user.unlock`, `user.reset-password`).
 
-They name no tenant, so a stale `X-Tenant` header does no harm. **Suspending takes effect on the very next request**: every member of that tenant gets `403 tenant_forbidden`, jobs skip it, and nothing is deleted. Resuming gives it all back.
+These routes name no tenant, so a stale `X-Tenant` header does no harm. **Suspending takes effect on the very next request**: members' requests naming the tenant are refused, jobs skip it, and nothing is deleted. Resuming gives it all back. See [what suspension refuses](tenancy.md#suspending-a-tenant).
 
 ### Usage counts of your own
 
@@ -53,13 +147,7 @@ When the app has messaging or webhooks, `osfx add operator` also maps `/operator
 
 ## The audit log
 
-Every operator write adds one row to `OsfxOperatorAudit`: when, which operator (id and email), what (`tenant.suspend`), which tenant, and the reason given. The change and its row are saved together, so one can't happen without the other. The log is **append-only**: changing or deleting a row throws, whatever code asks (an EF interceptor; for the database itself, also revoke `UPDATE` and `DELETE` on the table from the app's login).
-
-```csharp
-builder.AddOsfxOperator<AppDb>();     // Program.cs
-app.MapOsfxOperator<AppDb>();         // after app.MapOsfxTenancy<AppDb>()
-model.MapOsfxOperator();              // OnModelCreating, then osfx make:migration
-```
+Every operator write adds a row to `OsfxOperatorAudit`: when, which operator (id and email), what (`tenant.suspend`), which tenant, and the reason given. A suspend or resume is saved together with its row, so one can't happen without the other. The log is **append-only**: changing or deleting a row throws, whatever code asks (an EF interceptor; for the database itself, also revoke `UPDATE` and `DELETE` on the table from the app's login).
 
 ## Support access
 
@@ -72,11 +160,13 @@ Sometimes an operator has to see what a customer sees. A **support session** let
 | End it | `DELETE /operator/support` |
 
 - The session is a signed cookie (`osfx_support`). Inside it, requests naming that tenant are treated as an **admin** of it (`SupportRole`; the tenancy manager role by default), so support can help but can't hand over or delete the tenant. Other tenants stay closed.
+- Requests still name the tenant (`X-Tenant` or the `osfx_tenant` cookie). `POST /tenants/{id}/activate` answers `404` to a non-member. A session has no effect on `[TenantFromRoute]` routes.
 - It works for a **suspended** tenant too, which is when it is most needed.
-- It lasts 30 minutes unless asked for less, and never more than 2 hours (`SupportSession`, `SupportSessionMax`). The caller must still be an operator on every request, so removing someone from the list ends their sessions at once. Someone else's cookie, or a forged one, opens nothing.
+- It lasts 30 minutes unless asked for less or more, and never more than 2 hours (`SupportSession`, `SupportSessionMax`). The caller must still be an operator on every request, so removing someone from the list ends their sessions at once. Someone else's cookie, or a forged one, opens nothing.
 - **Audited:** `support.start` (with the reason and the end time), a `support.request` row for **every request that changes something** (`POST /tenant/invitations`; reads aren't logged), and `support.end`.
 - The tenants' app shows a banner on every page of a session, with an **End session** button.
 - If the operator console and the tenants' app are on different hosts, set `Osfx:Operator:SupportCookieDomain` to the domain they share, so the tenants' app sees the cookie.
+- With several instances, share the Data Protection keys ([keep the keys](webhooks.md#keep-the-keys)), or a cookie signed by one is rejected by another.
 
 ## The operator console
 
@@ -87,5 +177,18 @@ In an app made with `osfx new --frontend react --with tenancy`, `osfx add operat
 - **Users:** search by email, **Lock** / **Unlock** (with a reason) and **Reset password**.
 - **Operations:** scheduled jobs and their last run; dead letters with Replay and Discard; webhook endpoints that are off, with Enable. A part the app doesn't have (no messaging, no webhooks) is left out.
 - **Audit log:** newest first, paged.
-- Signed in as someone who isn't an operator, it says so. While running locally the AppHost lists `operator@example.com` as an operator (register that address once); in production name the operators in `Osfx:Operator:Emails`.
+- Signed in as someone who isn't an operator, it says so. While running locally the AppHost lists `operator@example.com` as an operator (register that address once, in the tenants' app); in production name the operators in `Osfx:Operator:Emails`.
 - `osfx check` checks both apps; `pnpm e2e` (in `operator/`) runs its browser tests against `aspire run`: suspend and resume, the audit log, and a support session that opens the tenants' app.
+
+## Common errors
+
+| What you see | Why |
+|---|---|
+| `403` on `/operator/...` outside Development | The email is not verified, or the sign-in had no second factor |
+| `403` although the email is listed | A different address is signed in, or you have not signed in again since confirming it |
+| `409 cannot_lock_yourself` | You tried to lock your own account |
+
+## Limits
+
+- One level of operator: everyone listed can do everything here.
+- No operator screens without `web/`; the endpoints work without them.

@@ -1,17 +1,41 @@
 # Search by meaning
 
+<!-- description: Find text by meaning with embeddings in Qdrant, kept to the current tenant and owner. -->
+
 Find text that means the same thing, not text that shares words: "I cannot log in" finds "Reset a forgotten password". An embedding model turns each text into a vector, and [Qdrant](https://qdrant.tech) keeps the vectors. Your database stays the source of truth.
 
-```sh
+**You need** an app made with `osfx new Shop`, Docker for Qdrant, and [a model](ai.md#where-the-model-runs).
+
+## 1. Add it
+
+```bash
 osfx add search        # also adds the model (osfx add ai), and Qdrant to the AppHost
 ```
 
+It writes `builder.AddOsfxSearch();` before `builder.Build()` (embeddings included).
+
+## 2. Index what changes
+
+Call these where your data changes:
+
 ```csharp
-// When something changes.
+// search is an ISearchIndex
 await search.SaveAsync("notes", note.Id, note.Title, owner: note.OwnerId, ct: ct);
 await search.RemoveAsync("notes", note.Id, ct);
+```
 
-// When someone looks.
+An index name is lower-case letters, digits and dashes (at most 51, not starting with a dash).
+
+## 3. Search
+
+`src/Shop/Features/Notes/SearchNotes.cs`:
+
+```csharp
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace Shop.Features.Notes;
+
 [Endpoint("GET", "/notes/search")]
 [Access(Access.Authenticated)]
 public static class SearchNotes
@@ -21,7 +45,7 @@ public static class SearchNotes
 }
 ```
 
-A `SearchHit` has the id you saved, the text and a score. Load your rows by id when you need more than the text, through your usual queries, so their access rules apply again.
+A `SearchHit` has the id you saved, the text and a score. Load your rows by id when you need more than the text, through your usual queries, so their access rules apply again. `take` is kept between 1 and 50, and a blank query finds nothing.
 
 Add [`[Tool]`](tools.md) to the endpoint and [agents](agents-in-app.md) can search too.
 
@@ -51,12 +75,16 @@ An entry is at most 10,000 characters. Split long documents into passages of a f
 | `aspire run` | A container, kept in a volume | `qwen3-embedding-0.6b` on your machine, through Foundry Local |
 | Deploying | Deployed with your app | `text-embedding-3-small` in Microsoft Foundry |
 
-To use another model, give the AppHost `ConnectionStrings:embedding`, written like the [chat model's](ai.md). Vectors from different models don't compare: after changing it, delete the index in Qdrant's dashboard and save everything again.
+The app reads `ConnectionStrings:search` (`Endpoint=...;Key=...`), which Aspire writes. To use another model, give the AppHost `ConnectionStrings:embedding`, written like the [chat model's](ai.md#another-model). Vectors from different models don't compare: after changing it, delete the index in Qdrant's dashboard and save everything again.
 
-Without `ConnectionStrings:search` the app runs and a search answers 503 `search_unavailable`; without a model it answers 503 `ai_unavailable`.
+## Common errors
 
-In an app with [token budgets](ai.md#token-budgets), searching and saving count against them. A spent budget refuses a search (429 `ai_budget_spent`) but never a save, so nothing is lost; limit how often users can save.
+| Answer | Cause |
+|---|---|
+| `503 search_unavailable` | No `ConnectionStrings:search`. The app still starts |
+| `503 ai_unavailable` | No embedding model |
+| `429 ai_budget_spent` | In an app with [token budgets](ai.md#token-budgets): searching and saving count. A spent budget refuses a search but never a save, so limit how often users can save |
 
-## Testing
+## Test it
 
 Register your own `ISearchIndex` in the test host, so tests need neither Qdrant nor a model.

@@ -1,34 +1,104 @@
 # Coding agents
 
-Osfx ships an agent skill that works with any coding agent that supports [Agent Skills](https://agentskills.io): Claude Code, Codex, OpenCode, GitHub Copilot, Cursor and others. It tells the agent the loop (`osfx map`, `osfx make:feature`, `osfx check`), the shape of an endpoint, and the rules the build enforces. Detail is in files the agent reads only when the task needs it. An app with a [web app](frontend.md#for-coding-agents) also gets skills for its components.
+<!-- description: Set up Claude Code, Codex, Copilot, Cursor or another coding agent to create and change Osfx apps, and check its work. -->
 
-## In an app
+Get a coding agent to create an Osfx app, add features to it, and prove they work.
 
-`osfx new` writes the skill twice, as plain copies, so every client finds it:
+This page is about agents that write your code. To let an agent *use* your running app, see [Agent access](../use-cases/agent-access.md).
 
-| Folder | Read by |
+**You need:** a coding agent that runs shell commands and reads [Agent Skills](https://agentskills.io) (Claude Code, Codex, OpenCode, GitHub Copilot, Cursor and others), and the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+
+## Start from nothing
+
+Install the skills once, on macOS or Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/scripts/install-skills.sh | bash
+```
+
+If `osfx` is already installed (any system), this does the same:
+
+```bash
+osfx agent init --global
+```
+
+Both write two skills to `~/.agents/skills` and `~/.claude/skills`: `osfx-new` (install the tool, create an app) and `osfx` (work in it). Restart the agent, then paste:
+
+```text
+Use the osfx-new skill to set up Osfx and create my first app.
+
+- If `osfx` isn't installed, install it as the skill says.
+- Ask me for the app name and which batteries I want, then run `osfx new` with those options as arguments.
+- Run `osfx check` until it prints "osfx check: ok".
+- Then tell me how to run the app, and use the osfx skill for every change after that.
+```
+
+Without installing anything first, this also works if your agent can read a URL:
+
+```text
+Create a new .NET app with Osfx. Read https://osfx.dev/new.md and follow it.
+```
+
+## Work in an app
+
+A new app already has what the agent needs:
+
+| File | Read by |
 |---|---|
+| `AGENTS.md` | Any agent; it points at the skill |
+| `CLAUDE.md` | Claude Code; it points at `AGENTS.md` |
 | `.agents/skills/osfx/` | The cross-client convention |
 | `.claude/skills/osfx/` | Claude Code and clients that also scan it |
 
-`AGENTS.md` (the cross-agent file) points at the skill, and `CLAUDE.md` points at `AGENTS.md`.
+Open the app's root folder in your agent and describe the job. Say who may call it, whose data it touches, and how you'll know it works:
 
-An app made before this, or one where the files were deleted:
+```text
+Add orders. A signed-in user can create, list, show, update and delete their own orders.
+An order has a product (up to 200 characters) and a quantity of at least 1.
+Test that one user can't see another's order. Run osfx check until it passes.
+```
+
+The agent's loop is:
+
+| Command | What it does |
+|---|---|
+| `osfx map` | Lists endpoints and models, instead of reading the whole repository |
+| `osfx make:feature Orders/CreateOrder` | Writes the endpoint and a failing test |
+| `osfx check` | Builds, runs the analyzers and tests; prints only problems |
+
+## Review what it did
+
+1. Run `osfx check` yourself. It should end with `osfx check: ok`.
+2. Read its list of skipped rules (`[AllOwners]`, `#pragma`, `NoWarn`). The skill tells the agent to ask you first.
+3. Read any new migration under `Data/Migrations`. A rename should be `RenameColumn`, not a drop and an add.
+4. Read the tests. Is there one where a second user is refused?
+
+## Give it the docs
+
+When the skill isn't enough, point the agent at these:
+
+| URL | Holds |
+|---|---|
+| `https://osfx.dev/llms.txt` | Every page, with a one-line description |
+| `https://osfx.dev/llms-full.txt` | All pages in one file |
+| `https://osfx.dev/docs/getting-started.md` | Any one page as Markdown: add `.md` to its address |
+
+For logs and traces from a running app, set up [Aspire's agent tools](aspire.md#agents).
+
+## Update or restore the skill
 
 ```bash
 osfx agent init       # write the skill; files you changed are kept
 osfx agent update     # replace them with this tool's version
 ```
 
-Run `osfx agent update` after you upgrade the `osfx` tool, so the skill matches the version of the packages. A passing `osfx check` prints one line when the skill in the app differs from the tool's, as a reminder.
-
-## Before an app exists
-
-`osfx agent init --global` writes the skill to `~/.agents/skills` and `~/.claude/skills`, with a second skill, `osfx-new`, that installs the tool and creates an app. Use it so an agent can start a project from nothing.
-
-The files also form an [Agent Plugins](https://agent-plugins.org) package in the repository's `plugin/` folder (`plugin.json` and `skills/`).
+Run `osfx agent update` after you upgrade the `osfx` tool. A passing `osfx check` prints a reminder when the skill in the app differs from the tool's.
 
 ## What is in the skill
 
-- `osfx/SKILL.md`: the loop, structure, endpoint shape, errors, data, tests, and a table of what to read next.
-- `osfx/references/`: files, mail, cache and live events; messages; sagas and jobs; webhooks; tenancy; sign-in and secrets; Aspire; every `OSFX` code.
+- `osfx/SKILL.md`: the loop, the shape of an endpoint, the rules the build enforces, and what to read next.
+- `osfx/references/`: detail the agent reads only when the task needs it.
+
+An app with a [web app](frontend.md#for-coding-agents) also gets skills for its components.
+
+The same files form an [Agent Plugins](https://agent-plugins.org) package (`plugin.json` and `skills/`) in the `plugin/` folder of [iosama/osfx-cli](https://github.com/iosama/osfx-cli/tree/main/plugin).

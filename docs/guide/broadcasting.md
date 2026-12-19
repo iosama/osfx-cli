@@ -1,47 +1,99 @@
 # Broadcasting
 
-Push events to browsers and apps as they happen: a new post, an order that shipped, a job that finished.
+<!-- description: Push live events to browsers over server-sent events: channels per user, public or per tenant, shared through the cache, testable. -->
+
+Push an event to a signed-in user's browser when something happens.
+
+Osfx uses [Server-Sent Events](https://developer.mozilla.org/docs/Web/API/Server-sent_events), not SignalR. Events flow one way, server to client, over plain HTTP, and the browser's `EventSource` reconnects by itself. If clients must also send over the same connection, use SignalR yourself.
+
+**You need:** an app from `osfx new Shop`.
+
+## 1. Add the battery
 
 ```bash
-osfx add broadcasting     # or: dotnet add src/Shop package Osfx.Broadcasting
+osfx add broadcasting
 ```
+
+`Program.cs` gets:
 
 ```csharp
 builder.AddOsfxBroadcasting();
 ```
 
-Osfx uses [Server-Sent Events](https://developer.mozilla.org/docs/Web/API/Server-sent_events), which ASP.NET Core 11 returns natively, not SignalR. Events flow one way, server to client, over plain HTTP, and the browser's `EventSource` reconnects by itself. If clients must also send over the same connection, use SignalR yourself; Osfx doesn't wrap it.
+## 2. An endpoint to listen on
 
-## Listen
-
-An endpoint returns the stream. It is an ordinary endpoint, so `[Access]`, rate limits and the OpenAPI contract apply (the document describes each event with OpenAPI 3.2's `itemSchema`).
+`src/Shop/Features/Notes/NoteEvents.cs`:
 
 ```csharp
-[Endpoint("GET", "/posts/events")]
-[Access(Access.Authenticated)]
-public static class PostEvents
-{
-    public sealed record Published(PostId Id, string Title);
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
 
-    public static ServerSentEventsResult<Published> Handle(IBroadcaster live, CancellationToken ct) =>
-        TypedResults.ServerSentEvents(live.Subscribe<Published>(BroadcastChannel.Public("posts"), ct));
+namespace Shop.Features.Notes;
+
+[Endpoint("GET", "/notes/events")]
+[Access(Access.Authenticated)]
+public static class NoteEvents
+{
+    public sealed record Added(Guid Id, string Title);
+
+    public static ServerSentEventsResult<Added> Handle(IBroadcaster live, ClaimsPrincipal user, CancellationToken ct) =>
+        TypedResults.ServerSentEvents(live.Subscribe<Added>(BroadcastChannel.ForUser(user), ct));
 }
 ```
 
-```js
-const events = new EventSource("/posts/events");          // sends the session cookie
-events.addEventListener("Published", e => refresh(JSON.parse(e.data)));
-```
+It is an ordinary endpoint, so `[Access]`, rate limits and the OpenAPI contract apply.
 
-## Send
+## 3. Publish after the save
+
+In `CreateNote.cs`, take `IBroadcaster live` as a parameter of `Handle`, and after `SaveChangesAsync`:
 
 ```csharp
-await live.PublishAsync(BroadcastChannel.Public("posts"), new PostEvents.Published(post.Id, post.Title), ct: ct);
+await live.PublishAsync(BroadcastChannel.ForUser(user), new NoteEvents.Added(note.Id, note.Title), ct: ct);
 ```
 
-The event name is the type's name unless you pass `eventType`. A listener hears events of the type it asked for; others on the same channel are skipped. Each event has an id, which `EventSource` reports as `lastEventId`.
+The event name is the type's name (`Added`) unless you pass `eventType`. `PublishAsync` does not throw when the server is unreachable (it logs): the request has already succeeded.
 
-Publish from the endpoint after `SaveChanges`, or from a [message handler](messaging.md). It never throws when the server is unreachable (it logs): the request that caused the event has already succeeded.
+## 4. Listen in the browser
+
+```js
+const events = new EventSource("/notes/events");          // sends the session cookie
+events.addEventListener("Added", e => console.log(JSON.parse(e.data)));
+```
+
+## 5. Check it
+
+`tests/Shop.Tests/Features/Notes/NoteEventsTests.cs`:
+
+```csharp
+using System.Security.Claims;
+using Osfx.Testing;
+
+namespace Shop.Tests.Features.Notes;
+
+public class NoteEventsTests(TestApp app) : IClassFixture<TestApp>
+{
+    private sealed record Added(Guid Id, string Title);
+
+    [Fact]
+    public async Task A_new_note_reaches_its_owner()
+    {
+        var client = app.ClientAs((ClaimTypes.NameIdentifier, "ana"));
+        await using var events = await client.OpenEventsAsync<Added>(Routes.NoteEvents());
+
+        (await client.PostAsJsonAsync(Routes.CreateNote(), new { title = "Breaking" })).EnsureSuccessStatusCode();
+        var heard = await events.NextAsync();          // throws after 10 seconds
+
+        Assert.Equal("Added", heard.EventType);
+        Assert.Equal("Breaking", heard.Data.Title);
+    }
+}
+```
+
+```bash
+osfx check
+```
+
+`OpenEventsAsync` returns once the stream is live, so nothing you publish next is missed.
 
 ## Channels decide who hears what
 
@@ -49,14 +101,16 @@ A channel can't be built from a string a caller sent:
 
 | Channel | Who hears it |
 |---|---|
-| `BroadcastChannel.ForUser(user)` | One signed-in user, on any of their tabs and devices. Use `ForUser(userId)` where you only have the id |
+| `BroadcastChannel.ForUser(user)` | One signed-in user, on all their tabs and devices. Use `ForUser(userId)` where you only have the id, such as a message handler |
 | `BroadcastChannel.Public("posts")` | Everyone who can reach the endpoint. The name must be a constant (OSFX023) |
-| `BroadcastChannel.ForTenant("projects")` | Everyone in the current [tenant](tenancy.md#live-events). The tenant comes from the request, so a caller can't pick another |
-| `BroadcastChannel.Of("order", id)` | Listeners of one resource. **You** check the caller may read that resource before returning the stream |
+| `BroadcastChannel.ForTenant("projects")` | Everyone in the current [tenant](tenancy.md#live-events) |
+| `BroadcastChannel.Of("order", id)` | Listeners of one resource. **You** check the caller may read it before returning the stream |
+
+For one resource, check first:
 
 ```csharp
 public static async Task<Results<ServerSentEventsResult<Shipped>, NotFound>> Handle(
-    OrderId id, AppDb db, IBroadcaster live, ClaimsPrincipal user, CancellationToken ct)
+    Guid id, AppDb db, IBroadcaster live, ClaimsPrincipal user, CancellationToken ct)
 {
     if (!await db.Orders.OwnedBy(user).AnyAsync(o => o.Id == id, ct))
         return TypedResults.NotFound();
@@ -64,25 +118,25 @@ public static async Task<Results<ServerSentEventsResult<Shipped>, NotFound>> Han
 }
 ```
 
-Names may hold letters, digits, `-`, `_`, `.` and `@` only.
-
-## What it promises
-
-Best effort. A listener hears events published while it is connected, once or not at all: not those before it connected, and not those during a reconnect. An instance that falls behind (256 events queued) drops its oldest. Order across instances isn't guaranteed. So an event is a nudge to fetch the current state, not the record of what happened; put the record in the database.
-
-A stream sends a `heartbeat` event after 20 quiet seconds (`Osfx:Broadcasting:HeartbeatSeconds`) so proxies keep the connection open. `EventSource` receives it only if it listens for that name, so it is invisible to normal code. Behind nginx or another proxy, turn response buffering off for the route.
+`Shipped` is your event record.
 
 ## Several instances
 
-With `ConnectionStrings:cache` (the Valkey [caching](caching.md) uses; `osfx add cache` sets it up) an event published on any instance reaches listeners on all of them. Without it, only listeners on the same instance hear it: fine for one instance and for tests. There is no extra setting.
+With `ConnectionStrings:cache` (the Valkey that [caching](caching.md) uses; `osfx add cache` sets it up) an event published on any instance reaches listeners on all of them. Without it, only listeners on the same instance hear it.
 
-## Test
+## Common errors
 
-```csharp
-await using var events = await client.OpenEventsAsync<Published>(Routes.PostEvents());   // Osfx.Testing
-await client.PostAsJsonAsync(Routes.CreatePost(), input);
-var heard = await events.NextAsync();          // throws after 10 seconds
-Assert.Equal("Breaking", heard.Data.Title);
-```
+| You see | Cause |
+|---|---|
+| `ArgumentException`: `... is not a channel name part` | A name or id has another character than letters, digits, `-`, `_`, `.` and `@`, or is over 200 long. This includes user ids from an identity provider |
+| Nothing arrives behind nginx or another proxy | Turn response buffering off for the route |
+| Nothing arrives with several instances | No `cache` connection |
 
-`OpenEventsAsync` returns once the stream is live, so nothing you publish next is missed.
+## Limits
+
+- **Best effort.** A listener hears events published while it is connected, once or not at all: not those before it connected, and not those during a reconnect.
+- A connection that falls behind (256 events queued) drops its oldest.
+- Order across instances isn't guaranteed.
+- So an event is a nudge to fetch the current state. Put the record in the database.
+
+A stream sends a `heartbeat` event as soon as it is live, and another after every 20 quiet seconds (`Osfx:Broadcasting:HeartbeatSeconds`), so proxies keep the connection open. `EventSource` sees them only if it listens for that name.

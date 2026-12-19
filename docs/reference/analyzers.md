@@ -1,6 +1,13 @@
 # Analyzer rules
 
-All rules are build errors. Each message is one line that names the fix. OSFX002 can't follow a query into a helper method that is called from a loop.
+<!-- description: Every OSFX build error: what causes it and how to fix it. -->
+
+All rules are build errors. Each message is one line that names the fix. Find yours in the table, fix it and run `osfx check`.
+
+Two limits:
+
+- OSFX002 can't follow a query into a helper method that is called from a loop.
+- OSFX016 only reads `Handle`. If `Handle` has one `Problem.Conflict("a", ...)` and a helper that returns code `b`, the build passes and `b` is missing from OpenAPI. Declare `b` with `[Fails]`.
 
 | Rule | Problem | Fix |
 |---|---|---|

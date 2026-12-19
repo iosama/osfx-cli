@@ -20,7 +20,7 @@ Every endpoint needs `[Access]`. Endpoints you map yourself also require a signe
 
 ## Cross-site requests
 
-.NET 11 judges each request by its `Sec-Fetch-Site` and `Origin` headers but refuses only form posts. Osfx also refuses other writes it judges cross-site (`403 cross_site_request`). Requests with an `Authorization` header, and non-browser clients, aren't affected. Opt an endpoint out with `.DisableAntiforgery()`.
+.NET 11 judges each request by its `Sec-Fetch-Site` and `Origin` headers but refuses only form posts. Osfx also refuses other writes it judges cross-site (`403 cross_site_request`). A request with a bearer token (`Authorization: Bearer ...`) is let through only when [bearer tokens are on](authentication.md); there the token, not the cookie, decides who the caller is. Anywhere else an `Authorization` header excuses nothing. Non-browser clients aren't affected. Opt an endpoint out with `.DisableAntiforgery()`.
 
 ## CORS
 

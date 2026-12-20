@@ -1,0 +1,16 @@
+{
+  "name": "osfx",
+  "version": "0.1.0",
+  "description": "Agent skills for building Osfx apps: ASP.NET Core 11 and EF Core 11 with Osfx conventions.",
+  "author": {
+    "name": "Osfx"
+  },
+  "repository": "https://github.com/iosama/osfx-cli",
+  "license": "Apache-2.0",
+  "keywords": [
+    "dotnet",
+    "aspnetcore",
+    "efcore",
+    "osfx"
+  ]
+}

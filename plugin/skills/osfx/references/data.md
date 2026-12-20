@@ -4,6 +4,8 @@ Docs: https://osfx.dev/docs/guide/domain-and-data, https://osfx.dev/docs/use-cas
 
 ## An owned entity
 
+`osfx make:entity Order` writes `Data/Order.cs` and adds the `DbSet`. `--tenant` for `ITenanted`, `--shared` for rows everyone sees.
+
 ```csharp
 namespace Shop.Data;
 
@@ -15,21 +17,19 @@ public sealed class Order : IOwned, ITimestamped
     public int Quantity { get; set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
+
+    internal sealed class Configuration : IEntityTypeConfiguration<Order>
+    {
+        public void Configure(EntityTypeBuilder<Order> order)
+        {
+            order.Property(o => o.Product).HasMaxLength(200);
+            order.HasIndex(o => o.OwnerId);
+        }
+    }
 }
 ```
 
-In `AppDb`:
-
-```csharp
-public DbSet<Order> Orders => Set<Order>();
-
-// in OnModelCreating, after base.OnModelCreating(model)
-model.Entity<Order>(order =>
-{
-    order.Property(o => o.Product).HasMaxLength(200);
-    order.HasIndex(o => o.OwnerId);
-});
-```
+The entity's rules go there, not in `OnModelCreating`.
 
 ## A paged list
 

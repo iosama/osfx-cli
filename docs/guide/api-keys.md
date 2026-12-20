@@ -53,18 +53,23 @@ public sealed class Order : ITenanted, ITimestamped
 }
 ```
 
-In `src/Shop/Data/AppDb.cs`, add the set, and the configuration inside `OnModelCreating`:
+In `src/Shop/Data/AppDb.cs`, add the set:
 
 ```csharp
 public DbSet<Order> Orders => Set<Order>();
 ```
 
+Its rules go inside the `Order` class, so `AppDb` stays a list of sets. `Order.cs` then needs `using Microsoft.EntityFrameworkCore;` and `using Microsoft.EntityFrameworkCore.Metadata.Builders;`:
+
 ```csharp
-model.Entity<Order>(order =>
+internal sealed class Configuration : IEntityTypeConfiguration<Order>
 {
-    order.Property(o => o.Product).HasMaxLength(200);
-    order.HasIndex(o => o.TenantId);
-});
+    public void Configure(EntityTypeBuilder<Order> order)
+    {
+        order.Property(o => o.Product).HasMaxLength(200);
+        order.HasIndex(o => o.TenantId);
+    }
+}
 ```
 
 Add `src/Shop/Features/Orders/ShowOrder.cs`:

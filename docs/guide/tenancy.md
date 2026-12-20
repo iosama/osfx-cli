@@ -80,18 +80,23 @@ public sealed class Project : ITenanted, ITimestamped
 }
 ```
 
-In `src/Shop/Data/AppDb.cs`, add the set, and the configuration inside `OnModelCreating`:
+In `src/Shop/Data/AppDb.cs`, add the set:
 
 ```csharp
 public DbSet<Project> Projects => Set<Project>();
 ```
 
+Its rules go inside the `Project` class, so `AppDb` stays a list of sets. `Project.cs` then needs `using Microsoft.EntityFrameworkCore;` and `using Microsoft.EntityFrameworkCore.Metadata.Builders;`:
+
 ```csharp
-model.Entity<Project>(project =>
+internal sealed class Configuration : IEntityTypeConfiguration<Project>
 {
-    project.Property(p => p.Name).HasMaxLength(100);
-    project.HasIndex(p => new { p.TenantId, p.Name }).IsUnique(); // unique per tenant, not across tenants
-});
+    public void Configure(EntityTypeBuilder<Project> project)
+    {
+        project.Property(p => p.Name).HasMaxLength(100);
+        project.HasIndex(p => new { p.TenantId, p.Name }).IsUnique(); // unique per tenant, not across tenants
+    }
+}
 ```
 
 What `ITenanted` does:

@@ -87,7 +87,7 @@ In other tests, skip passwords with [`ClientAs`](authorization.md#test-it).
 ### Add it by hand
 
 1. Reference the `Osfx.Identity` package.
-2. Add your user and context in `src/Shop/Data/AppDb.cs`. If you override `OnModelCreating`, call `base.OnModelCreating`.
+2. Add your user in `src/Shop/Data/AppUser.cs` and your context in `src/Shop/Data/AppDb.cs`. If you override `OnModelCreating`, call `base.OnModelCreating`.
 
    ```csharp
    public sealed class AppUser : OsfxUser;   // IdentityUser with a UUIDv7 id

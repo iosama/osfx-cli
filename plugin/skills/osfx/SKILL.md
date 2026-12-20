@@ -14,9 +14,9 @@ Each HTTP endpoint is a static class in `Features/<Area>/`. A source generator m
 Pass names and options to `osfx` as arguments; don't rely on its prompts.
 
 1. `osfx map`: endpoints, models and features in one short read.
-2. `osfx make:feature <Area>/<VerbNoun>`: an endpoint and a failing test. The verb sets the method: Create/Add → POST, Update/Edit/Rename → PUT, Delete/Remove → DELETE, others → GET. Override with `--route`, `--method`, `--access anyone|authenticated|<Policy>`.
+2. A new entity first: `osfx make:entity <Name>` (`--tenant`, `--shared`), then its properties. `osfx make:feature <Area>/<VerbNoun>`: an endpoint and a failing test. The verb sets the method: Create/Add → POST, Update/Edit/Rename → PUT, Delete/Remove → DELETE, others → GET. Override with `--route`, `--method`, `--access anyone|authenticated|<Policy>`.
 3. Finish the scaffold: its `Input`, `Response`, ownership or tenant filter and paging are placeholders. Then write the test.
-4. `osfx check --filter "Category!=Aspire"` until it prints `osfx check: ok`. It prints only errors and failing tests. Run without the filter (needs Docker) before finishing a change that touches data or startup.
+4. `osfx check --filter "Category!=Aspire"` until it prints `osfx check: ok`. It prints only errors and failing tests. Run without the filter (needs Docker) before finishing a change that touches data or startup. It lists layout warnings too (several types in a file, an entity in the DbContext file, a file over 250 lines, an untested endpoint): fix the ones in code you wrote.
 5. Never skip a rule (`[AllOwners]`, `#pragma`, `NoWarn`) to get a build passing: ask the user first. `check` lists every skip; report new ones.
 
 With a `web/` folder, also run `osfx client` after changing an endpoint.
@@ -47,6 +47,18 @@ public static class CreateOrder  // static, one public static Handle (OSFX005)
 - A module references only other modules' Contracts (OSFX027). Cross a module with a Contracts type or a message, never an entity or `DbContext`.
 - `osfx add <battery> --project src/<App>.<Module>` puts it in the module that owns the data; `osfx make:module <Name>` adds one. A handler for another module's message is in a module that references that Contracts project.
 
+## Where code goes
+
+```
+Features/Orders/CreateOrder.cs   endpoint, with its Input and Response
+Features/Orders/OrderPricing.cs  logic the Orders endpoints share
+Data/Order.cs                    entity, with its EF rules in a nested Configuration
+Data/AppDb.cs                    DbSets and wiring only
+Integrations/<System>/           client for another system
+```
+
+One top-level type per file (a union and its cases may share one). Keep a file under 250 lines. More in [references/structure.md](references/structure.md). Where another .NET skill says otherwise, these win.
+
 ## Rules
 
 - `Input` is validated before `Handle`. Don't re-validate. Never hard-code a path: `Routes.<Class>(args)`. Time comes from `TimeProvider`.
@@ -66,6 +78,7 @@ public static class CreateOrder  // static, one public static Handle (OSFX005)
 | Job | File |
 |---|---|
 | Endpoints, validation, errors, retries, filters, versions | [references/endpoints.md](references/endpoints.md) |
+| Where new code goes, when to extract it | [references/structure.md](references/structure.md) |
 | Model, ownership, paging, migrations, aggregates | [references/data.md](references/data.md) |
 | Tests | [references/testing.md](references/testing.md) |
 | Sign-in, roles, secrets, CORS, HTTPS | [references/identity-and-secrets.md](references/identity-and-secrets.md) |

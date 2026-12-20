@@ -153,6 +153,10 @@ Creates a [message handler](../guide/messaging.md) in `Features/<Area>/`, plus a
 
 Receives another sender's [webhooks](../guide/webhooks.md#receive): `POST /hooks/<source>` that verifies the signature, a message, its handler and a failing test. Adds the `webhook-inbox` battery if the app lacks it. `--no-test`, `--no-migration`.
 
+## `osfx make:entity <Name>`
+
+Creates `Data/<Name>.cs`: the entity, with its EF rules in a nested `Configuration`, and its `DbSet` in your DbContext. The entity belongs to the caller (`IOwned`); `--tenant` gives it to a tenant (`ITenanted`), `--shared` to nobody. It adds `ApplyConfigurationsFromAssembly` to a DbContext that lacks it. Then add its properties and [make a migration](../guide/domain-and-data.md).
+
 ## `osfx make:factory <Entity>`, `make:seeder <Name>`
 
 Fake data. See [factories and seeders](../guide/testing.md#fake-data-and-seeders). `make:factory` adds the Bogus package if the project lacks it.
@@ -201,6 +205,14 @@ Every place that switches a rule off (`[AllOwners]`, `#pragma warning disable OS
 osfx check: ok (12 passed, 0 failed)
 ```
 
+Layout warnings are listed the same way, and don't fail the check either. They name code that drifts from [the app layout](../concepts.md#an-app): more than one type in a file, a `DbContext` file that declares an entity or configures one inline, a file over 250 lines, an endpoint no test calls. Migrations and generated files are left out.
+
+```
+2 layout warnings (the check still passes; fix those in code you wrote):
+  src/Shop/Features/Orders/CreateOrder.cs:31  2 types in one file (CreateOrder, OrderPricing): one per file
+  src/Shop/Features/Orders/CancelOrder.cs:9  no test calls CancelOrder
+```
+
 | Option | Use |
 |---|---|
 | `--filter "Category!=Aspire"` | Passed to `dotnet test` |
@@ -212,6 +224,10 @@ osfx check: ok (12 passed, 0 failed)
 A file-based `apphost.cs` is compiled too, since no solution includes it.
 
 Exit code 0 means everything passed.
+
+## `osfx hook stop`
+
+For the stop hook of the [agent plugin](../guide/agents.md#as-a-plugin); you don't run it yourself. It reads the agent's JSON on stdin and, when the change added a [layout warning](#osfx-check) in a file it touched (compared with the last commit), prints `{"decision":"block","reason":"..."}` so the agent fixes it. When the agent was already sent back once (`stop_hook_active`), outside a git repository or an Osfx app, or on input it can't read, it prints nothing and exits 0.
 
 ## `osfx client`
 

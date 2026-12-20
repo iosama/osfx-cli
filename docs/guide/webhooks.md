@@ -417,15 +417,13 @@ Take in another service's events. No tenancy is needed.
 osfx make:webhook Payments
 ```
 
-That writes `Features/Payments/PaymentsWebhook.cs` (a `POST /hooks/payments` endpoint, a message and its handler) and a test, and adds the inbox if the app lacks it (`osfx add webhook-inbox`: messaging, `AddOsfxWebhookInbox<AppDb>()`, `MapOsfxWebhookInbox()` and a migration).
+That writes `Features/Payments/PaymentsWebhook.cs` (a `POST /hooks/payments` endpoint), `Features/Payments/HandlePaymentsReceived.cs` (the message and its handler) and a test, and adds the inbox if the app lacks it (`osfx add webhook-inbox`: messaging, `AddOsfxWebhookInbox<AppDb>()`, `MapOsfxWebhookInbox()` and a migration).
 
 ```csharp
+// Features/Payments/PaymentsWebhook.cs
 using Microsoft.AspNetCore.Http.HttpResults;
-using Wolverine.Attributes;
 
 namespace Shop.Features.Payments;
-
-public sealed record PaymentsReceived(string Id, string Body);
 
 [Endpoint("POST", "/hooks/payments")]
 [Access(Access.Anyone)] // the signature is the credential
@@ -445,6 +443,15 @@ public static class PaymentsWebhook
         return TypedResults.NoContent();
     }
 }
+```
+
+```csharp
+// Features/Payments/HandlePaymentsReceived.cs
+using Wolverine.Attributes;
+
+namespace Shop.Features.Payments;
+
+public sealed record PaymentsReceived(string Id, string Body);
 
 // Runs at least once, so it must be safe to repeat. DbContext changes are saved when it returns.
 [WolverineHandler]

@@ -26,7 +26,7 @@ Add the property in `src/Shop/Data/Order.cs`:
 public string? ShippingNote { get; set; }
 ```
 
-In `src/Shop/Data/AppDb.cs`, inside `model.Entity<Order>`:
+In the same file, inside `Configure` of its `Configuration` class:
 
 ```csharp
 order.Property(o => o.ShippingNote).HasMaxLength(500);

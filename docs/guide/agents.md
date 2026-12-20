@@ -102,3 +102,16 @@ Run `osfx agent update` after you upgrade the `osfx` tool. A passing `osfx check
 An app with a [web app](frontend.md#for-coding-agents) also gets skills for its components.
 
 The same files form an [Agent Plugins](https://agent-plugins.org) package (`plugin.json` and `skills/`) in the `plugin/` folder of [iosama/osfx-cli](https://github.com/iosama/osfx-cli/tree/main/plugin).
+
+### As a plugin
+
+Claude Code and Codex install it from that repository, and it adds a stop hook to the skills:
+
+```bash
+claude plugin marketplace add iosama/osfx-cli
+claude plugin install osfx@osfx
+```
+
+For Codex, run `codex plugin marketplace add iosama/osfx-cli`, then install `osfx` from `/plugins`. Codex asks you to review the hook in `/hooks` first.
+
+When the agent is about to finish, the hook runs `osfx hook stop`. If the change added a [layout warning](../reference/cli.md#osfx-check) (several types in one file, an entity in the DbContext file, a file over 250 lines, an endpoint no test calls), the agent is sent back once to fix it, then let go. It does nothing outside an Osfx app, or without the `osfx` CLI.

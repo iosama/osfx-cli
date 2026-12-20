@@ -29,7 +29,7 @@ On `Order`:
 public string? ReceiptKey { get; set; }
 ```
 
-In `AppDb.OnModelCreating`, inside `model.Entity<Order>(order => ...)`:
+Inside `Configure` of the `Configuration` class in `Order`:
 
 ```csharp
 order.Property(o => o.ReceiptKey).HasMaxLength(512);

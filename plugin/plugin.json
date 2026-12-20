@@ -1,7 +1,17 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "osfx",
+  "version": "0.1.0",
   "description": "Agent skills for building Osfx apps: ASP.NET Core 11 and EF Core 11 with Osfx conventions.",
   "license": "Apache-2.0",
-  "keywords": ["dotnet", "aspnetcore", "efcore", "osfx"]
+  "keywords": [
+    "dotnet",
+    "aspnetcore",
+    "efcore",
+    "osfx"
+  ],
+  "author": {
+    "name": "Osfx"
+  },
+  "repository": "https://github.com/iosama/osfx-cli"
 }

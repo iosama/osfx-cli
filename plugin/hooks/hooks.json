@@ -1,0 +1,16 @@
+{
+  "description": "Before the agent stops, send it back once if its change added a layout warning. Does nothing when the osfx CLI isn't installed.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v osfx >/dev/null 2>&1 || exit 0; exec osfx hook stop",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

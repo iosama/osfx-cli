@@ -22,7 +22,7 @@ The store is Postgres when the AppHost provides the database connection, and a S
 
 ## 1. Give the handler something to do
 
-This example marks a note as announced, after the request. On `Note` in `Data/AppDb.cs`:
+This example marks a note as announced, after the request. On `Note` in `Data/Note.cs`:
 
 ```csharp
 public DateTime? AnnouncedAt { get; set; }

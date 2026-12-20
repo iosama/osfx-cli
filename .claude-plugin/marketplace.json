@@ -1,0 +1,14 @@
+{
+  "name": "osfx",
+  "owner": {
+    "name": "Osfx"
+  },
+  "plugins": [
+    {
+      "name": "osfx",
+      "source": "./plugin",
+      "description": "Agent skills for building Osfx apps: ASP.NET Core 11 and EF Core 11 with Osfx conventions."
+    }
+  ],
+  "description": "Agent skills and a stop hook for building Osfx apps."
+}

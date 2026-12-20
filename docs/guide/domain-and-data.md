@@ -31,14 +31,17 @@ Add a table to your app, and keep its rows safe.
    public DbSet<Order> Orders => Set<Order>();
    ```
 
-   and, in `OnModelCreating`, after `base.OnModelCreating(model)`:
+   Its rules go inside the `Order` class, so `AppDb` stays a list of sets. `Order.cs` then needs `using Microsoft.EntityFrameworkCore;` and `using Microsoft.EntityFrameworkCore.Metadata.Builders;`:
 
    ```csharp
-   model.Entity<Order>(order =>
+   internal sealed class Configuration : IEntityTypeConfiguration<Order>
    {
-       order.Property(o => o.Product).HasMaxLength(200);
-       order.HasIndex(o => o.OwnerId);
-   });
+       public void Configure(EntityTypeBuilder<Order> order)
+       {
+           order.Property(o => o.Product).HasMaxLength(200);
+           order.HasIndex(o => o.OwnerId);
+       }
+   }
    ```
 
 3. Add the migration:

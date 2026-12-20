@@ -26,7 +26,7 @@ In `src/Shop/Data/Order.cs`:
 public string? ReceiptKey { get; set; }
 ```
 
-In `src/Shop/Data/AppDb.cs`, inside `model.Entity<Order>`:
+In the same file, inside `Configure` of its `Configuration` class:
 
 ```csharp
 order.Property(o => o.ReceiptKey).HasMaxLength(512);

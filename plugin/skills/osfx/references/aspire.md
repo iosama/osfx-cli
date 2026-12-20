@@ -6,6 +6,7 @@ Docs: https://osfx.dev/docs/guide/aspire, https://osfx.dev/docs/troubleshooting,
 cd src/Shop.AppHost && aspire run     # Postgres, migrations, then the app (needs Docker)
 ```
 
+- For Aspire itself (CLI commands, hosting integrations, resources) use Aspire's own skills, added by `aspire agent init`. They don't change where app code goes.
 - The AppHost is a project or a single `apphost.cs`; `osfx map` says which and where. Edit that one; never add a second.
 - Run the app with `aspire run` in the AppHost folder. Postgres, migrations and the app start in order.
 - If Aspire MCP is configured (`aspire agent init`), use it for runtime questions: resource status, console and structured logs, traces. Don't curl the dashboard.

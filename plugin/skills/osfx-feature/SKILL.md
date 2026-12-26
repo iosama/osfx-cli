@@ -4,7 +4,7 @@ description: Build or change a feature in an Osfx app (ASP.NET Core 11 + EF Core
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and the osfx CLI (dotnet tool Osfx.Cli). Works with any agent that can run shell commands.
 metadata:
-  version: "0.6-preview"
+  version: "0.7-preview"
 ---
 
 # Features in an Osfx app

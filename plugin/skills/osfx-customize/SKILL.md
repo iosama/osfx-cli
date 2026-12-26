@@ -4,7 +4,7 @@ description: Customize Osfx in one project without forking it (osfx.json, .osfx/
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and the osfx CLI.
 metadata:
-  version: "0.6-preview"
+  version: "0.7-preview"
 ---
 
 # Customizing Osfx

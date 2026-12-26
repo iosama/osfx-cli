@@ -4,7 +4,7 @@ description: Create a new Osfx app (a .NET 11 API with the Osfx layer) or instal
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and, only for `aspire run`, Docker.
 metadata:
-  version: "0.6-preview"
+  version: "0.7-preview"
 ---
 
 # Starting an Osfx app

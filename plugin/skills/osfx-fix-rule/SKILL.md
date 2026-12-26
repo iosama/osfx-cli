@@ -4,7 +4,7 @@ description: Fix an OSFX build error (OSFX001 to OSFX039) in an Osfx app. Use wh
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and the osfx CLI.
 metadata:
-  version: "0.6-preview"
+  version: "0.7-preview"
 ---
 
 # Fixing an OSFX error

@@ -4,7 +4,7 @@ description: Verify an Osfx app with osfx check (build, analyzers, tests, migrat
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and the osfx CLI; Docker for tests with Category=Aspire.
 metadata:
-  version: "0.6-preview"
+  version: "0.7-preview"
 ---
 
 # osfx check

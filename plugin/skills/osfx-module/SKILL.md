@@ -4,7 +4,7 @@ description: Add a battery to an Osfx app, or work with modules (app modules in 
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and the osfx CLI (dotnet tool Osfx.Cli).
 metadata:
-  version: "0.6-preview"
+  version: "0.7-preview"
 ---
 
 # Batteries and modules

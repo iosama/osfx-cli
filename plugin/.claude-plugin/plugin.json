@@ -1,6 +1,6 @@
 {
   "name": "osfx",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Skills, agents, hooks and recipes for building Osfx apps: ASP.NET Core 11 and EF Core 11 with Osfx conventions.",
   "author": {
     "name": "Osfx"

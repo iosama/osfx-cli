@@ -2,6 +2,99 @@
 
 Osfx is a preview, so the API can change between versions. The [GitHub releases](https://github.com/iosama/osfx-cli/releases) are the full record. This page lists them, with the notes that were written. A NuGet.org version is never replaced: a bad release is unlisted and a newer one follows.
 
+## 0.7.2-preview (2026-12-26)
+
+**Check when upgrading**
+
+- Outside Development and Testing, an operator named by email needs a verified address: confirm it or use forgot password once, then sign in again; your own identity provider must send email_verified.
+- In an endpoint, removing, updating or attaching an IOwned row now needs it to have been loaded through OwnedBy (or [AllOwners] on Handle); otherwise the build fails with OSFX017.
+- TenantId is now part of every UPDATE and DELETE of a tenant row, so load a row before changing or removing it; one built from an id alone now fails with concurrency_conflict.
+- A cross-site write is now refused even with an Authorization header unless Osfx:Auth:Authority is set and the header is a Bearer token; clients that sent some other header with a session cookie will get 403 cross_site_request.
+- osfx new --ui is gone; new web apps use shadcn/ui on Base UI.
+- Delete tests/*/ContractFile.cs, and put startup work that needs a database behind `if (!OsfxBuildTime.IsWritingOpenApi)`, because the build now runs Program.cs.
+- Writing an owned row you didn't load through OwnedBy is now OSFX038, so move any OSFX017 severity or suppression meant for writes to OSFX038.
+- A #pragma warning disable or [SuppressMessage] for an OSFX rule now needs a reason ("// reason: ..." or Justification), or the build fails with OSFX039.
+- Run osfx agent update to replace the old osfx skill, and point any skills/osfx/ path in your AGENTS.md or CLAUDE.md at skills/osfx-feature/.
+- Use `osfx skills install` instead of `osfx agent update`; `osfx agent` still works for one release.
+
+**Added**
+
+- `osfx make:entity`, and new apps keep each entity and its EF rules in its own file instead of in the DbContext.
+- osfx check lists layout warnings, and the osfx plugin adds a stop hook for Claude Code and Codex that sends the agent back once to fix new ones.
+- IOsfxModule, the osfx.module.json schema, and generated [assembly: OsfxModule] manifests
+- Core seams for pipeline hooks, ownership and tenant resolvers, OsfxDbContext, options validation, and template and skill registration.
+- A normal build writes MapFeatures / FeatureAssembly wiring under obj/.../generated so agents can inspect it without EmitCompilerGeneratedFiles.
+- osfx check fails when a module is not referenced by the API
+- Generated AddOsfxModules() and UseOsfxModules() wire referenced [assembly: OsfxModule] packages without editing Program.cs.
+- Public API gate on Osfx.Core, Osfx.Identity and Osfx.Files fails the build on unreviewed public API changes.
+- osfx check fails when a DbContext has pending model changes, and names the fix.
+- Cache, Mail and Broadcasting implement the module contract and register via AddOsfxModules
+- Ai, Search, and Mcp ship osfx.module.json and IOsfxModule entry types for generated module wiring.
+- Built-in messaging, webhooks, tenancy, api-keys, agents, agent-auth, and operator packages now ship osfx.module.json and hybrid module entry types.
+- published-packages CI gate and osfx make:module --framework for built-in module folders
+- Osfx.Jobs and Osfx.Workflows are built-in modules; job and saga APIs no longer live in Core/Messaging
+- Osfx.*.Hosting packages for Aspire AppHost resources (Valkey, SeaweedFS, Mailpit, Foundry, Qdrant)
+- osfx.json can set OSFX rule severities, and .osfx/ can override templates and skills
+- osfx.json now sets the severity of third-party rule pack ids such as ACME001, as it does for OSFX rules.
+- `osfx <name>` runs an `osfx-<name>` plugin found on PATH, and `osfx --help` lists the plugins.
+- `dotnet build` writes openapi.json and, once the client's packages are installed, regenerates client/ when the API changed.
+- `osfx add web` adds the React web app to an existing app.
+- `osfx check` type-checks client/, web/ and operator/ with TypeScript, so an API change that breaks the frontend fails the check.
+- Editors can now apply safe code fixes for OSFX001, OSFX014, OSFX017, OSFX019, OSFX024 and OSFX031.
+- osfx check lists the third-party rule packs in the build and their rule ids.
+- `osfx skills install` and `osfx skills check` install the agent skills and report missing or stale ones, with `--target` to pick the agent.
+- `osfx skills install --with dotnet,aspire` adds the .NET team's and Aspire's agent skills as optional companions, saved in osfx.json.
+- The osfx plugin has builder and reviewer agents, recipes for Claude Code, and an after-edit reminder for Claude Code and Codex.
+- osfx explain <rule|topic> says why an OSFX rule exists and how to fix it.
+- osfx upgrade moves an app's Osfx packages and skills to the tool's version, with --dry-run to preview.
+- osfx mcp serves an app's batteries, rules, wiring and osfx check to coding agents over MCP.
+- osfx add takes a module package id and installs the agent skills the package carries.
+
+**Changed**
+
+- Identity is a module on OsfxDbContext with a public contract and no Core internals
+- Files is S3-only on the module contract; local disk storage is removed
+- Messaging, Tenancy, Identity and Ai expose Contracts packages; Core no longer uses InternalsVisibleTo
+- The Osfx package now ships Osfx.Analyzers.dll and Osfx.Generators.dll instead of Osfx.Compiler.dll.
+- osfx add leaves Program.cs alone for batteries wired by AddOsfxModules
+- the typed client lives in client/ and is generated with cookie credentials, the tenant header and typed error codes.
+- `osfx client` builds the API for its OpenAPI document instead of running a test, and new apps have no ContractFile test.
+- shadcn/ui's skill is no longer written into new web apps; add it if you want it with `osfx agent init --with shadcn`.
+- `osfx check` fails when the client's packages are installed and regenerating client/ fails.
+- The single osfx agent skill is now several smaller skills, one for each kind of task and one for each module, each stamped with the version it was written for.
+- Apps now get the `osfx-new` skill with the other core skills.
+
+**Fixed**
+
+- OSFX020 now also reports a library, such as a module, that registers a DbContext without UseOsfxEntities().
+- The help of osfx add no longer lists only some batteries, and the operator app's README links to the public guide.
+- Agent Auth grants can limit an optional number (int?) with max, min and not_in, and a number sent as text no longer slips past not_in.
+- On SQLite, scheduled messages, delayed retries and saga timeouts now run on machines whose culture uses a non-Gregorian calendar (ar-SA, fa-IR, th-TH).
+- Module manifests accept a prerelease and build suffix together, and reject malformed JSON in options.
+- osfx check fails when an app never calls MapFeatures()
+- module DbContexts keep tenant and soft-delete filters for entities registered after OnModelCreating, and pipeline hooks clean up when a later hook fails.
+- OSFX037 only accepts the generated app MapFeatures call
+- Identity keeps SQLite passkey JSON and personal-data protection after the OsfxDbContext rebuild
+- Identity encrypts [ProtectedPersonalData] user and token values when Stores.ProtectPersonalData is on
+- apps with Files configure test storage automatically, and test file-store replacements keep the registered scanner
+- Interactive osfx add still offers Files, jobs, and the webhook inbox after Program.cs stopped carrying battery markers.
+- osfx add still writes Program.cs for batteries that are not yet on the module contract, and apps that reference a shared library still get AddOsfxModules().
+- upgrading an app that still maps MCP or Agent Auth, or calls AddOsfxSearch without embeddings, no longer returns 500 or a raw DI error.
+- osfx make:module --framework lists the new module docs page in the sidebar
+- osfx add no longer duplicates pre-Hosting AppHost resources (Foundry chat, Valkey, …)
+- commented-out osfx.json rules no longer change analyzer severity, and parallel builds write a config file per project
+- osfx new template override tests no longer change the process working directory
+- osfx client installs web/ and operator/ again, and writes openapi.json to the client folder set in osfx.json.
+- new web apps no longer fail `pnpm run check` because Vite+ cannot ignore paths outside the web folder.
+- a new web app's README commands table matches the formatter, so `pnpm run check` passes.
+- osfx client reads the output folder from osfx.json "client".outDir.
+- `osfx skills install --target` no longer leaves an older companion skill in the other agent's folder while reporting it as current.
+- osfx skills check now fails on a broken module package and on skill files a newer package version removed.
+
+**Removed**
+
+- the UI SDK templates and the ui-sdk skill.
+
 ## 0.6.21-preview (2026-12-11)
 
 **Added**

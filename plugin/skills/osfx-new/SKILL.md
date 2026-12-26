@@ -1,8 +1,10 @@
 ---
 name: osfx-new
-description: Create a new Osfx app (a .NET 11 API with the Osfx layer) or install the osfx CLI. Use when the user wants to start a new Osfx project, pick its structure (single project or modular monolith) and batteries, or when `osfx` is not installed. After the app exists, use the osfx skill.
+description: Create a new Osfx app (a .NET 11 API with the Osfx layer) or install the osfx CLI. Use when the user wants to start a new Osfx project, pick its structure (single project or modular monolith) and batteries, or when `osfx` is not installed. After the app exists, use the osfx-feature skill.
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and, only for `aspire run`, Docker.
+metadata:
+  version: "0.6-preview"
 ---
 
 # Starting an Osfx app
@@ -22,7 +24,7 @@ The `osfx` tool and the Osfx packages are public. No login is needed.
    - `--structure single|modular-monolith` (default `single`; modular puts each area in its own module with build-enforced boundaries).
    - `--with cache,files,mail,broadcasting,messaging,webhooks,jobs,tenancy,ai,search,mcp` and `--without identity` (token-only services). Identity can only be chosen now, not added later.
    - `agents`, `agent-auth`, `api-keys` (needs tenancy), `webhook-inbox` and `operator` add tables: run `osfx add <battery>` after creating, not `--with`.
-   - `--frontend react` also makes a React web app in `web/` (needs Node 22.18+ and pnpm), with `--ui ui-sdk` (default) or `--ui base-ui` for its components. Only now: it can't be added later. For organisation pages also pass `--with tenancy,mail` now; `osfx add tenancy` adds none.
+   - `--frontend react` also makes a React web app in `web/` (needs Node 22.18+ and pnpm) on shadcn/ui with Base UI, and a typed client in `client/`. Or later with `osfx add web`. For organisation pages pass `--with tenancy,mail` (`osfx add tenancy` adds none to an existing web app). Suggest shadcn's skill as an option: `osfx skills install --with shadcn` (`--with dotnet,aspire` adds those teams' skills; only when the user wants them).
    - `--apphost project|file`.
 4. Create and check it; pass every option as an argument, not through prompts:
    ```bash
@@ -31,6 +33,6 @@ The `osfx` tool and the Osfx packages are public. No login is needed.
    ```
 5. Tell the user to run `dotnet dev-certs https --trust` once, then `dotnet run --project src/Shop` (https://localhost:7080) or `aspire run` (needs Docker).
 
-The new app already contains the `osfx` skill (`.agents/skills/osfx` and `.claude/skills/osfx`) and `AGENTS.md`. Read its `SKILL.md`, then continue: `osfx map`, then `osfx make:feature <Area>/<VerbNoun>`.
+The new app already contains `AGENTS.md` and the Osfx skills (`.agents/skills/osfx-*` and `.claude/skills/osfx-*`). Read `osfx-feature`'s `SKILL.md`, then continue: `osfx map`, then `osfx make:feature <Area>/<VerbNoun>`.
 
 Docs: https://osfx.dev/docs/getting-started (all pages: https://osfx.dev/llms.txt).

@@ -62,7 +62,16 @@ if command -v osfx >/dev/null 2>&1; then
 else
   say
   say "osfx is installed but not on your PATH yet. Add the dotnet tools folder and open a new terminal:"
-  say "  echo 'export PATH=\"\$HOME/.dotnet/tools:\$PATH\"' >> ~/.zshrc    # or ~/.bashrc"
+  case "${SHELL##*/}" in
+    zsh) say "  echo 'export PATH=\"\$HOME/.dotnet/tools:\$PATH\"' >> \"\${ZDOTDIR:-\$HOME}/.zshrc\"" ;;
+    fish) say "  fish_add_path \"\$HOME/.dotnet/tools\"" ;;
+    bash)
+      if [ "$(uname -s)" != Darwin ]; then profile="~/.bashrc"
+      elif [ ! -f "$HOME/.bash_profile" ] && [ -f "$HOME/.profile" ]; then profile="~/.profile"
+      else profile="~/.bash_profile"; fi
+      say "  echo 'export PATH=\"\$HOME/.dotnet/tools:\$PATH\"' >> $profile" ;;
+    *) say "  echo 'export PATH=\"\$HOME/.dotnet/tools:\$PATH\"' >> ~/.profile" ;;
+  esac
 fi
 say
 say "Next: osfx new Shop"

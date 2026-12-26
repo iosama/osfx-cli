@@ -6,7 +6,7 @@ Add an endpoint: one static class with a route, an access rule and typed results
 
 **You need** an app made by `osfx new Shop` ([Quickstart](../getting-started.md)). The commands run in the `Shop` folder.
 
-To build a whole resource (entity, migration, CRUD, tests), follow [First feature](../use-cases/first-feature.md).
+To build a whole resource (entity, migration, create, read, update, delete and tests), follow [build a whole resource](../getting-started.md#build-a-whole-resource).
 
 ## Read one
 
@@ -38,9 +38,11 @@ public static class CreateNote
 }
 ```
 
-There is nothing to register. `app.MapFeatures()` in `Program.cs` maps every `[Endpoint]` class.
+There is nothing to register. `app.MapFeatures()` in `Program.cs` maps every `[Endpoint]` class. A normal build writes that wiring to `obj/<Configuration>/<TFM>/generated/Osfx.Generators/.../OsfxEndpointMappings.g.cs` so you can open it without setting `EmitCompilerGeneratedFiles` yourself. Built-in modules use the same folder for `OsfxModuleWiring.g.cs` (`AddOsfxModules` / `UseOsfxModules`).
 
 ## Add your own
+
+Create an endpoint and its test, then run the check.
 
 1. Create the files:
 
@@ -52,7 +54,7 @@ There is nothing to register. `app.MapFeatures()` in `Program.cs` maps every `[E
 
 2. Replace the placeholders. The scaffold has a sample `Input` and `Response`; write your own, and your `Handle`.
 
-3. Write the test. The generated one fails with "Write this test." until you do.
+3. Write the test. The generated one fails with “Write this test.” until you do.
 
 4. Check:
 
@@ -61,6 +63,8 @@ There is nothing to register. `app.MapFeatures()` in `Program.cs` maps every `[E
    ```
 
 ## Call it
+
+Run the app and send a request.
 
 ```bash
 dotnet run --project src/Shop      # https://localhost:7080
@@ -83,22 +87,26 @@ curl -b jar https://localhost:7080/notes                                        
 
 ## Common build errors
 
+The analyzers catch these while you build.
+
 | Rule | Cause |
 |---|---|
 | OSFX001 | No `[Access]` |
 | OSFX005 | Not a `static class` with exactly one `public static Handle` |
 | OSFX006, OSFX007 | Two endpoints with the same class name, or the same method and route |
 | OSFX008 | `Handle` returns `IResult` or `object`. Declare each outcome |
-| OSFX017 | An [owned](authorization.md#users-own-data) row is read without `.OwnedBy(user)`, or written without being loaded that way |
+| OSFX017, OSFX038 | An [owned](authorization.md#users-own-data) row is read without `.OwnedBy(user)`, or written without being loaded that way |
 
 All of them: [analyzer rules](../reference/analyzers.md).
 
 ## Shape
 
+Every endpoint follows one shape.
+
 - A `static class` with exactly one `public static Handle`.
 - `[Endpoint(method, route)]` uses normal ASP.NET route templates: `/orders/{id:guid}`, `/files/{*path}`. A [typed id](domain-and-data.md#ids) needs no constraint: `/posts/{id}`.
-- The class name is the endpoint's name, OpenAPI operation and `Routes` helper. Names must be unique.
-- The namespace's last segment (the feature folder) becomes the OpenAPI tag.
+- The class name is the endpoint’s name, OpenAPI operation and `Routes` helper. Names must be unique.
+- The namespace’s last segment (the feature folder) becomes the OpenAPI tag.
 
 ## Access
 
@@ -125,7 +133,7 @@ The route constraint sets the parameter type: `int`, `long`, `bool`, `decimal`, 
 Input is validated before `Handle` runs. Failures return 400 with camelCase field errors and `code: invalid`.
 
 1. DataAnnotations attributes, including on positional record parameters.
-2. On .NET 11, `AsyncValidationAttribute`s, only if step 1 passed, one at a time (so they can share the request's DbContext).
+2. On .NET 11, `AsyncValidationAttribute`s, only if step 1 passed, one at a time (so they can share the request’s DbContext).
 3. `IValidatableObject.Validate`, or `IAsyncValidatableObject.ValidateAsync` on .NET 11.
 
 Nested objects, collection items and dictionary values are validated too, with keys such as `address.city` and `items[0].name`. Injected services and `IQueryable` values are never walked.
@@ -134,7 +142,7 @@ Validators reach services with `context.GetRequiredService<T>()`.
 
 In Development, the API description is served at `/openapi/v1.json`; nested records are named after their endpoint (`CreateOrderInput`).
 
-**Use async validation only for facts that can't change before the save:** a remote format check, "this program exists for this merchant". Uniqueness, balances and availability belong in `Handle`, backed by a unique index or a concurrency token, because two requests can both pass validation and then both save. See [Results and errors](results-and-errors.md).
+**Use async validation only for facts that can’t change before the save:** a remote format check, “this program exists for this merchant”. Uniqueness, balances and availability belong in `Handle`, backed by a unique index or a concurrency token, because two requests can both pass validation and then both save. See [Results and errors](results-and-errors.md).
 
 ```csharp
 public sealed class KnownProgramAttribute : AsyncValidationAttribute
@@ -154,7 +162,7 @@ public sealed class KnownProgramAttribute : AsyncValidationAttribute
 
 ## Minimal API features
 
-An endpoint is a normal Minimal API endpoint, so ASP.NET Core's own features work on it. Osfx adds the name, tag, validation and access rule, and leaves the rest to you.
+An endpoint is a normal Minimal API endpoint, so ASP.NET Core’s own features work on it. Osfx adds the name, tag, validation and access rule, and leaves the rest to you.
 
 **Attributes on `Handle` become endpoint metadata.** Put them on the method, as with `[EnableRateLimiting]`. We checked `[OutputCache]`, `[EnableCors("name")]` and `[RequestSizeLimit]` (a 413 over the limit, on Kestrel); other attributes that ASP.NET Core turns into endpoint metadata follow the same rule. Attributes on the class are not read.
 
@@ -167,15 +175,15 @@ An endpoint is a normal Minimal API endpoint, so ASP.NET Core's own features wor
 public static class CreatePost { ... }
 ```
 
-Osfx's validation runs first, so a filter sees input that passed. A request that fails validation never reaches it. Several filters run in the order written. To run a filter before validation, or on every endpoint, use a group:
+Osfx’s validation runs first, so a filter sees input that passed. A request that fails validation never reaches it. Filters run in the order written. To run a filter before validation, or on every endpoint, use a group:
 
 ```csharp
 app.MapGroup("").AddEndpointFilter<AuditLog>().MapFeatures();
 ```
 
-A filter that returns its own result isn't described in the OpenAPI document. Return what `Handle` declares, or add `[Fails]`.
+A filter that returns its own result isn’t described in the OpenAPI document. Return what `Handle` declares, or add `[Fails]`.
 
-**Anything else: `Configure`.** Features that exist only as builder methods, such as `Accepts<T>()`, `WithOrder()`, `RequireHost()`, `ShortCircuit()`, `DisableAntiforgery()` and `WithMetadata()`, go in an optional `Configure` method on the endpoint class:
+**Anything else: `Configure`.** Features that exist only as builder methods, go in an optional `Configure` method on the endpoint class. Examples are `Accepts<T>()`, `WithOrder()`, `RequireHost()`, `ShortCircuit()`, `DisableAntiforgery()` and `WithMetadata()`:
 
 ```csharp
 [Endpoint("POST", "/imports")]
@@ -195,7 +203,9 @@ It must be `public static void Configure(RouteHandlerBuilder endpoint)` (OSFX029
 
 ## Secrets
 
-Take passwords and tokens as `Secret<string>` (prints `[redacted]`, refuses to serialize). Store passwords as `PasswordHash`. A response type that can reach either, or an Identity user, is OSFX004. See [Security defaults](security.md#secrets). A user's own rows need [`OwnedBy`](authorization.md#users-own-data).
+Take passwords and tokens as `Secret<string>` (prints `[redacted]`, refuses to serialize). Store passwords as `PasswordHash`. A response type that can reach either, or an Identity user, is OSFX004.
+
+See [Security defaults](security.md#secrets). A user’s own rows need [`OwnedBy`](authorization.md#users-own-data).
 
 ## Prefixes and versions
 
@@ -205,7 +215,7 @@ One prefix for every endpoint of a project (in a modular monolith, each module s
 [assembly: RoutePrefix("/api")]   // /notes is served at /api/notes
 ```
 
-`Routes.ShowNote(id)` includes it. Identity's routes stay under `/auth`.
+`Routes.ShowNote(id)` includes it. Identity’s routes stay under `/auth`.
 
 A version is part of the route. When a change would break callers, add a second endpoint and mark the old one:
 

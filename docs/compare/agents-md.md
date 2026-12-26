@@ -4,6 +4,8 @@
 
 ## At a glance
 
+The main difference is who enforces a rule:
+
 | | AGENTS.md alone | Osfx |
 |---|---|---|
 | What it is | Instructions in a file | Instructions, plus a generator, analyzers and a CLI |
@@ -12,12 +14,14 @@
 | Checking the result | Whatever tests and commands you list | `osfx check` builds, runs the [analyzers](../reference/analyzers.md) and runs the tests |
 | Seeing a skipped rule | You read the diff | `osfx check` lists every skipped rule |
 | Stack | Any | .NET (built for .NET 11, the current release), ASP.NET Core, EF Core and Aspire |
-| Rules | Yours | The [ones Osfx ships](../reference/analyzers.md); no way to add your own is documented |
+| Rules | Yours | The [ones Osfx ships](../reference/analyzers.md), plus your own [rule packs](../reference/analyzers.md#rule-packs) |
 | Setup | Write a file | Install a tool; the app comes with its own `AGENTS.md` |
 
 ## What AGENTS.md alone does well
 
-- It is instant, free and works with every agent that reads it.
+A single file costs the least and fits anywhere:
+
+- It takes no setup, costs nothing and works with every agent that reads it.
 - It fits any language, framework or house style.
 - Your rules are exactly the ones you wrote.
 - There is no tool to install and nothing that can go out of date with a package version.
@@ -26,27 +30,33 @@ For a small project, or one with a style of its own, a good `AGENTS.md` may be a
 
 ## Where a file is not enough
 
-A file is advice, and a strong agent with a clear file often follows it. The difference shows when it doesn't: a weaker agent, a long session, a file that grew vague, or a rule that nobody wrote down. Nothing stops the build when a line is missed.
+A file is advice, and a capable agent with a clear file can follow it well. The difference shows when an agent misses a rule. That can happen with a weaker agent, a long session, a vague file or a rule nobody wrote down, and the build still passes.
 
-Osfx moves the rules that matter from the file into the build. For example, an endpoint that reads every user's rows fails with `OSFX017` and the message names the fix. The agent sees the error in the same loop it already runs, and fixes it. Skipping a rule has to be written in code, such as `[AllOwners]`, and `osfx check` lists it.
+Osfx moves the rules that matter from the file into the build. For example, an endpoint that reads every user’s rows fails with `OSFX017`, and the message names the fix. The agent sees the error in the loop it already runs.
 
-It also removes work from the file. An instruction like "put one endpoint per file, with a route, an access attribute and a test" becomes a command: `osfx make:feature Notes/DeleteNote`. See [Coding agents](../guide/agents.md) for what is written into an app.
+To skip a rule on purpose, you write it in code, such as `[AllOwners]`, and `osfx check` lists it.
+
+Osfx also removes work from the file. An instruction like “put one endpoint per file, with a route, an access attribute and a test” becomes a command: `osfx make:feature Notes/DeleteNote`. See [Coding agents](../guide/agents.md) for what is written into an app.
 
 ## Trade-offs of Osfx
 
+Osfx asks you to accept these limits:
+
 - It covers .NET backends built its way, on .NET 11, the current release.
-- You can't add your own analyzer rules (no way to is documented). A rule that is not there goes in your `AGENTS.md`, where it is advice only.
+- To enforce a rule of your own, you write a Roslyn analyzer (a [rule pack](../reference/analyzers.md#rule-packs)). A rule in your `AGENTS.md` alone is advice.
 - It is a preview, so the API can change.
 - The package source is [not published](../license.md).
-- The rules catch specific mistakes. They don't replace review or testing.
+- The rules catch specific mistakes. They don’t replace review or testing.
 
 ## When not to use Osfx
 
-- Your project is not a .NET API, or can't use .NET 11 yet.
-- You have an existing app with its own architecture that you don't want to change.
-- The rules you care about are about style or naming. Osfx's rules cover structure, data, security and messaging, not style.
+Stay with `AGENTS.md` alone in these cases:
+
+- Your project is not a .NET API, or can’t use .NET 11 yet.
+- You have an existing app with its own architecture that you don’t want to change.
+- You care most about style or naming rules. Osfx’s rules cover structure, data, security and messaging, not style.
 - You want to read the source of everything your build depends on.
 
 ## Using both
 
-Osfx writes an `AGENTS.md` into each new app that points at its skill, so the two work together. Add your own rules to that file. Run `osfx agent update` after you upgrade the tool, so the skill matches the packages.
+Osfx writes an `AGENTS.md` into each new app that points at its skills, so the two work together. Add your own rules to that file. After you update the tool, run `osfx upgrade` in the app. It moves the packages to the tool’s version and refreshes the skills.

@@ -2,28 +2,30 @@
 
 <!-- description: Send mail over SMTP from a message handler, see it locally with Mailpit, and test it with RecordingMailer. -->
 
-Send a mail after a request, with retries, and prove it in a test.
+Send a mail after a request, with retries, and prove it in a test with Osfx’s mail module.
 
 **You need:** an app from `osfx new Shop` (with identity).
 
 ## 1. Add mail and messaging
 
+One command adds both modules:
+
 ```bash
 osfx add mail messaging
 ```
 
-`Program.cs` gets:
+`Program.cs` gets the messaging line, and generated `AddOsfxModules()` wires up mail:
 
 ```csharp
-builder.AddOsfxMail();
+builder.AddOsfxModules(); // includes Mail when the package is referenced
 builder.AddOsfxMessaging<AppDb>(Database.ConnectionName);
 ```
 
-You get an `IMailer`, and ASP.NET Core Identity's confirmation and password reset mail goes through it. `osfx add mail` also turns password reset back on.
+You get an `IMailer`, and ASP.NET Core Identity sends its confirmation and password reset mail through it. `osfx add mail` also turns password reset back on.
 
 ## 2. Send from a handler
 
-`SendAsync` waits for the mail server and throws when it fails. So send from a [message handler](messaging.md), which is retried, not from an endpoint.
+`SendAsync` waits for the mail server and throws when it fails. So send from a [message handler](messaging.md), which Osfx retries, not from an endpoint.
 
 `src/Shop/Features/Notes/SendNoteMail.cs`:
 
@@ -44,7 +46,7 @@ public static class SendNoteMail
 
 ## 3. Publish from an endpoint
 
-`src/Shop/Features/Notes/MailNote.cs`:
+The endpoint publishes the message through the outbox, in `src/Shop/Features/Notes/MailNote.cs`:
 
 ```csharp
 using System.Security.Claims;
@@ -75,11 +77,11 @@ public static class MailNote
 }
 ```
 
-The address comes from the signed-in user, never from the request.
+The address comes from the signed-in user, never from the request body or URL.
 
 ## Tests
 
-`RecordingMailer` keeps what would have been sent. Register it in `tests/Shop.Tests/TestApp.cs` (needs `using Microsoft.Extensions.DependencyInjection;`):
+`RecordingMailer` keeps the mail your app would’ve sent. Register it in `tests/Shop.Tests/TestApp.cs` (needs `using Microsoft.Extensions.DependencyInjection;`):
 
 ```csharp
 public RecordingMailer Mail { get; } = new();
@@ -88,7 +90,7 @@ protected override void ConfigureServices(IServiceCollection services) =>
     services.AddSingleton<IMailer>(Mail);
 ```
 
-`tests/Shop.Tests/Features/Notes/MailNoteTests.cs`:
+Then add `tests/Shop.Tests/Features/Notes/MailNoteTests.cs`:
 
 ```csharp
 using System.Security.Claims;
@@ -114,7 +116,9 @@ public class MailNoteTests(TestApp app) : IClassFixture<TestApp>
 }
 ```
 
-`WaitForMessages` returns after the handler ran. Identity's mail is not a message: it goes out after the response, so wait until it shows up in `Mail.Sent`.
+`WaitForMessages` returns after the handler ran. Identity’s mail isn’t a message: it goes out after the response, so wait until it shows up in `Mail.Sent`.
+
+Run the check:
 
 ```bash
 osfx check
@@ -123,6 +127,8 @@ osfx check
 With `dotnet run` and no mail server, a call to the endpoint logs `No mail server, so not sent. To: ...`.
 
 ## Where it goes
+
+`ConnectionStrings:mail` and the environment decide what happens to each mail:
 
 | `ConnectionStrings:mail` | Development, Testing | Anywhere else |
 |---|---|---|
@@ -134,11 +140,13 @@ With `dotnet run` and no mail server, a call to the endpoint logs `No mail serve
 { "Osfx": { "Mail": { "From": "Shop <no-reply@example.com>" } } }
 ```
 
-Without a port, `smtp` uses 587 and `smtps` uses 465. With a username, STARTTLS is required: a password is never sent unencrypted. Without one, `smtp://` uses TLS only if the server offers it.
+Without a port, `smtp` uses 587 and `smtps` uses 465. With a username, Osfx requires STARTTLS, so it never sends a password unencrypted. Without one, `smtp://` uses TLS only if the server offers it.
 
-Most providers (Amazon SES, Postmark, SendGrid, Resend, Mailgun) accept SMTP. For one that you'd rather call over HTTP, implement `IMailer` and register it before `builder.AddOsfxMail()`. Outside Development and Testing, startup still asks for `ConnectionStrings:mail` (an `smtp://` or `smtps://` endpoint) and `Osfx:Mail:From`.
+Amazon SES, Postmark, SendGrid, Resend and Mailgun accept SMTP. For a provider you’d rather call over HTTP, implement `IMailer` and register it before `builder.AddOsfxMail()`. Outside Development and Testing, startup still asks for `ConnectionStrings:mail` (an `smtp://` or `smtps://` endpoint) and `Osfx:Mail:From`.
 
 ## Common errors
+
+The app stops at startup when mail settings are missing or wrong:
 
 | Startup says | Fix |
 |---|---|
@@ -146,29 +154,28 @@ Most providers (Amazon SES, Postmark, SendGrid, Resend, Mailgun) accept SMTP. Fo
 | `Set Osfx:Mail:From, the address mail is sent from.` | Set the sender |
 | `ConnectionStrings:mail needs Endpoint=smtp://host:port or smtps://host:port.` | Fix the `Endpoint` part |
 
-## Identity's mail
+## Identity’s mail
 
-It is sent after the response, so "forgot password" answers the same, and as fast, whether or not the account exists. It is tried three times and held in memory only: a restart loses what hasn't gone, and the user asks again. The queue holds 1000 messages; when it is full, new ones are dropped.
+Osfx sends Identity’s mail after the response. So “forgot password” answers the same, and as fast, whether or not the account exists.
 
-For your own wording, register an `IEmailSender<AppUser>`. Yours is called inside the request, so don't wait for a mail server there: publish a message.
+Osfx tries each mail three times and holds it in memory only. A restart loses unsent mail, and the user has to ask again. The queue holds 1000 messages and drops new ones when it’s full.
+
+For your own wording, register an `IEmailSender<AppUser>`. Identity calls yours inside the request, so publish a message instead of waiting for a mail server there.
 
 ## See it locally with Aspire
 
-For an inbox in the browser, use [Mailpit](https://mailpit.axllent.org/). `osfx add mail` writes it into the AppHost. By hand:
+For an inbox in the browser, use [Mailpit](https://mailpit.axllent.org/) through `Osfx.Mail.Hosting`. `osfx add mail` wires it up:
 
 ```csharp
-var mailpit = builder.AddContainer("mail-server", "axllent/mailpit", "v1.34.1")
-    .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "smtp")
-    .WithHttpEndpoint(targetPort: 8025, name: "http")
-    .WithHttpHealthCheck("/readyz", endpointName: "http");
-var mail = builder.AddConnectionString("mail", Aspire.Hosting.ApplicationModel.ReferenceExpression.Create($"Endpoint={mailpit.GetEndpoint("smtp")}"));
-
-api.WithReference(mail).WaitFor(mailpit);
+var mail = builder.AddOsfxMail();
+api.WithOsfxMail(mail);
 ```
 
-`api` is your API project's resource. Run `aspire run` and open the `mail-server` link in the dashboard.
+`api` is your API project’s resource. In a file-based AppHost add `#:package Osfx.Mail.Hosting`. Run `aspire run` and open the `mail-server` link in the dashboard.
 
 ## Limits
 
+Plan around these limits:
+
 - Delivery is at least once: a retry can send a message twice.
-- No templates or attachments. Text is a C# string. If you put user input into `Email.Html`, encode it (`HtmlEncoder.Default.Encode`).
+- There are no templates or attachments. Text is a C# string. If you put user input into `Email.Html`, encode it (`HtmlEncoder.Default.Encode`).

@@ -15,6 +15,8 @@ An Aspire end-to-end test with real Postgres (`Aspire.Hosting.Testing`) is optio
 
 ## Write a test
 
+Each test calls your app over HTTP with its own database.
+
 1. Look at `tests/Shop.Tests/TestApp.cs`. It gives each test class its own SQLite file:
 
    ```csharp
@@ -91,20 +93,24 @@ An Aspire end-to-end test with real Postgres (`Aspire.Hosting.Testing`) is optio
 
 ## Common errors
 
+These failures come up when you start testing.
+
 | Symptom | Fix |
 |---|---|
-| "Write this test." | A test from `osfx make:feature` you have not written yet |
+| “Write this test.” | A test from `osfx make:feature` you have not written yet |
 | Rows sort in a random order | The clock stands still, so they have the same `CreatedAt`. Call `app.Clock.Advance(TimeSpan.FromSeconds(1))` between them |
-| `401` for `ClientAs` | Claims don't match what the endpoint needs; start with `ClaimTypes.NameIdentifier` |
-| `Routes` is not found in a new test project | Add `<InternalsVisibleTo Include="Shop.Tests" />` to the app's `.csproj` (a new app has it) |
+| `401` for `ClientAs` | Claims don’t match what the endpoint needs; start with `ClaimTypes.NameIdentifier` |
+| `Routes` is not found in a new test project | Add `<InternalsVisibleTo Include="Shop.Tests" />` to the app’s `.csproj` (a new app has it) |
 
 ## What `OsfxTestApp<TProgram>` gives you
+
+The base class has these members.
 
 | Member | Use |
 |---|---|
 | `ClientAs(("azp", "shop"), ("scope", "holds"))` | A client authenticated with exactly these claims |
 | `CreateClient()` | An anonymous client that keeps cookies, so it can register or log in for real |
-| `Clock` | The app's `TimeProvider`. Starts at 2026-01-01 09:00 UTC and moves only by `Advance(...)` or `Set(...)`. It doesn't fire timers |
+| `Clock` | The app’s `TimeProvider`. Starts at 2026-01-01 09:00 UTC and moves only by `Advance(...)` or `Set(...)`. It doesn’t fire timers |
 | `RunJob<TJob>()` | One pass of a job; for a tenant job, `RunJob<TenantJobRunner<TJob>>()` |
 | `CallTool(name, arguments, tenant, claims)` | Call a [`[Tool]`](tools.md) as an agent would; `tenant` is `null` without tenancy |
 | `ConfigureSettings`, `ConfigureServices` | Override to set configuration or replace services |
@@ -114,25 +120,25 @@ It also:
 - sets the environment to `Testing`;
 - turns recurring jobs and rate limits off;
 - checks that every registered service can be constructed, so a registration that would stop the app at startup fails the tests;
-- adds the test sign-in. Requests without its header use the app's own.
+- adds the test sign-in. Requests without its header use the app’s own.
 
 For [live events](broadcasting.md), `client.OpenEventsAsync<T>(url)` reads a stream; `NextAsync` gives up after 10 seconds. For messages, see [Messaging](messaging.md#test). For mail, see [Mail](mail.md#tests).
 
 ## Replace settings and services
 
-Point [file storage](files.md) at a folder of its own, in `TestApp`:
+Replace [file storage](files.md) with the in-process test store, in `TestApp`:
 
 ```csharp
-public string Files { get; } = Path.Combine(Path.GetTempPath(), $"shop-tests-files-{Guid.NewGuid():N}");
-
 protected override void ConfigureSettings(IDictionary<string, string?> settings)
 {
     settings["ConnectionStrings:Default"] = $"Data Source={_database}";
-    settings[OsfxFiles.PathKey] = Files;
+    settings[$"ConnectionStrings:{OsfxFiles.ConnectionName}"] = MemoryFileStore.PlaceholderConnection;
 }
+
+protected override void ConfigureServices(IServiceCollection services) => MemoryFileStore.Replace(services);
 ```
 
-and delete it in `Dispose`. To fake an external system, override `ConfigureServices`, remove the real registration (`services.RemoveAll<T>()`) and add yours. Make fakes behave like the real system where it matters (failures, idempotency), not just return success.
+To fake another external system, override `ConfigureServices`, remove the real registration (`services.RemoveAll<T>()`) and add yours. Make fakes behave like the real system where it matters, such as failures and idempotency. Don’t only return success.
 
 ## Signing in
 
@@ -143,7 +149,7 @@ var alice = app.ClientAs((ClaimTypes.NameIdentifier, "alice"));
 var editor = app.ClientAs((ClaimTypes.NameIdentifier, "bo"), (ClaimTypes.Role, "editor"));
 ```
 
-To test the sign-in itself, use the app's endpoints with `CreateClient()`:
+To test the sign-in itself, use the app’s endpoints with `CreateClient()`:
 
 ```csharp
 var account = new { email = "ana@example.com", password = "a long enough password" };
@@ -155,6 +161,8 @@ var client = app.CreateClient();
 ```
 
 ## Guidelines
+
+Follow these to keep tests reliable.
 
 - Give every test its own ids and users; tests in one fixture share the app and its database.
 - Assert the status, the error `code` and the side effects that matter (saved state, calls to fakes).
@@ -176,8 +184,10 @@ A seeder fills an app you are trying out. `osfx make:seeder DemoData`, then in `
 builder.AddOsfxSeeder<DemoData>();
 ```
 
-It runs after the app starts, **in Development only** (`Osfx:Seeding:Enabled=false` turns it off). It runs at every start, so return early when the data is there. A seeder might add an account and some posts. Elsewhere, including the fast tests, nothing is registered. An AppHost test runs in Development and has no tables when the app starts (Aspire's migration resource doesn't run under `dotnet test`), so set `Osfx__Seeding__Enabled` to `false` on the app there.
+It runs after the app starts, **in Development only** (`Osfx:Seeding:Enabled=false` turns it off). It runs at every start, so return early when the data is there. A seeder might add an account and posts. Elsewhere, including the fast tests, nothing is registered.
+
+An AppHost test runs in Development and has no tables when the app starts (Aspire’s migration resource doesn’t run under `dotnet test`), so set `Osfx__Seeding__Enabled` to `false` on the app there.
 
 ## Next
 
-[First feature](../use-cases/first-feature.md) · [Authorization](authorization.md)
+[Build a whole resource](../getting-started.md#build-a-whole-resource) · [Authorization](authorization.md)

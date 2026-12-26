@@ -1,6 +1,18 @@
 {
-  "description": "Before the agent stops, send it back once if its change added a layout warning. Does nothing when the osfx CLI isn't installed.",
+  "description": "Remind the agent what an edit in an Osfx app needs, and send it back once if its change added a layout warning. Both do nothing when the osfx CLI isn't installed.",
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v osfx >/dev/null 2>&1 || exit 0; exec sh \"${CLAUDE_PLUGIN_ROOT}/hooks/post-edit.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

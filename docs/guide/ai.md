@@ -8,21 +8,23 @@ Call a model from an endpoint through [`IChatClient`](https://learn.microsoft.co
 
 ## 1. Add it
 
+One command adds the AI module:
+
 ```bash
 osfx add ai
 ```
 
-It adds the package, the model to the AppHost, and this line before `builder.Build()`:
+It adds the package, plus `Osfx.Ai.Hosting` in the AppHost (`AddOsfxChat` / `WithOsfxChat`). Generated `AddOsfxModules()` registers `IChatClient` from `ConnectionStrings:chat` and embeddings from `ConnectionStrings:embedding`:
 
 ```csharp
-builder.AddOsfxAi();   // IChatClient, from ConnectionStrings:chat
+builder.AddOsfxModules(); // includes AI when the package is referenced
 ```
 
-`AddOsfxAi("name")` reads another connection string. For vectors, add `builder.AddOsfxEmbeddings();` (`ConnectionStrings:embedding`), which [search](search.md) does for you.
+`AddOsfxAi("name")` reads another connection string. For vectors, the AI module registers `builder.AddOsfxEmbeddings();` (`ConnectionStrings:embedding`). [Search](search.md) needs that generator.
 
 ## 2. Call the model
 
-`src/Shop/Features/Notes/SummarizeNote.cs`:
+Inject `IChatClient` into an endpoint like any other service, as in `src/Shop/Features/Notes/SummarizeNote.cs`:
 
 ```csharp
 using System.Security.Claims;
@@ -52,22 +54,26 @@ public static class SummarizeNote
 }
 ```
 
-Your code sees only `IChatClient`, so the model behind it can change without a code change. Calls are logged and traced under the `Osfx` source, which the service defaults already export, without what was asked or answered.
+Your code sees only `IChatClient`, so you can change the model behind it without changing code. Osfx logs and traces calls under the `Osfx` source, which the service defaults already export. The logs and traces leave out what was asked and answered.
 
 Treat what a model answers as input from a stranger: validate it before you act on it, and never let it decide who may see what.
 
 ## Where the model runs
 
+The model depends on how you run the app:
+
 | When | Model |
 |---|---|
 | `aspire run` | `Qwen2505b` (about 0.5 GB) on your machine, through [Foundry Local](https://learn.microsoft.com/azure/foundry-local/). Install the [`foundry` command](https://learn.microsoft.com/azure/foundry-local/how-to/how-to-use-foundry-local-cli) first. The first run downloads the model |
-| Deploying | `gpt-5-mini` in Microsoft Foundry, created in your Azure subscription and called with the app's identity, no key |
+| Deploying | `gpt-5-mini` in Microsoft Foundry, created in your Azure subscription and called with the app’s identity, no key |
 
-Without Foundry Local the app still starts. Calls to the model fail until there is one.
+Without Foundry Local, the app still starts. Calls to the model fail until you install it.
 
 ### A Foundry Local service you already run
 
-An app that hosts Foundry Local with its [SDK](https://learn.microsoft.com/azure/foundry-local/reference/reference-sdk-current) serves the same API, without the `foundry` command. Use it on Linux, or when the command won't install (its macOS download was [broken](https://github.com/microsoft/homebrew-foundrylocal/issues/40) in December 2026). Load the model in the service, then name its address and the model's full id in the AppHost:
+An app that hosts Foundry Local with its [SDK](https://learn.microsoft.com/azure/foundry-local/reference/reference-sdk-current) serves the same API, without the `foundry` command. Use it on Linux, or when the command won’t install. Its macOS download was [broken](https://github.com/microsoft/homebrew-foundrylocal/issues/40) in December 2026.
+
+Load the model in the service, then name its address and the model’s full ID in the AppHost:
 
 ```csharp
 chat = builder.AddFoundry("foundry").RunAsFoundryLocal("http://127.0.0.1:55588")
@@ -84,11 +90,11 @@ Endpoint=https://<resource>.openai.azure.com;Deployment=<name>;Key=<key>     # M
 Endpoint=http://localhost:11434/v1;Model=<name>                              # any OpenAI-compatible server
 ```
 
-With an `Endpoint` you must name `Deployment` (or `Model`). An Azure endpoint without a `Key` is called with your Entra sign-in (`az login`) or the app's managed identity. Keep keys in [user secrets](endpoints.md#secrets), not in `appsettings.json`.
+With an `Endpoint`, you must name `Deployment` (or `Model`). Without a `Key`, Osfx calls an Azure endpoint with your Entra sign-in (`az login`) or the app’s managed identity. Keep keys in [user secrets](endpoints.md#secrets), not in `appsettings.json`.
 
 ## When there is no model
 
-The app starts. A request that calls the model answers `503` with `ai_unavailable`. To hide a feature, ask first:
+The app still starts without a model. A request that calls the model answers `503` with `ai_unavailable`. To hide a feature, check availability first:
 
 ```csharp
 if (!ai.IsAvailable) ... // IAiAvailability
@@ -96,7 +102,7 @@ if (!ai.IsAvailable) ... // IAiAvailability
 
 ## Test it
 
-Tests need no model: register your own `IChatClient` in `TestApp`. A fake that always answers the same text, `tests/Shop.Tests/FakeChat.cs`:
+Tests need no model: register your own `IChatClient` in `TestApp`. Start with a fake that always answers the same text, in `tests/Shop.Tests/FakeChat.cs`:
 
 ```csharp
 using Microsoft.Extensions.AI;
@@ -123,7 +129,7 @@ In `tests/Shop.Tests/TestApp.cs`, add `using Microsoft.Extensions.AI;` and `usin
 protected override void ConfigureServices(IServiceCollection services) => services.AddSingleton<IChatClient>(new FakeChat());
 ```
 
-Then a test for `SummarizeNote`, `tests/Shop.Tests/Features/Notes/SummarizeNoteTests.cs`:
+Then add a test for `SummarizeNote` in `tests/Shop.Tests/Features/Notes/SummarizeNoteTests.cs`:
 
 ```csharp
 using System.Net.Http.Json;
@@ -153,11 +159,13 @@ public class SummarizeNoteTests(TestApp app) : IClassFixture<TestApp>
 
 ## Token budgets
 
-A model costs money by the token, so cap what one user or tenant can use in a day:
+A model costs money by the token, so cap what one user or tenant can use in a day. Register the budget:
 
 ```csharp
 builder.AddOsfxAiBudget<AppDb>();   // AddOsfxAgents<AppDb>() already does this
 ```
+
+Then map its table:
 
 ```csharp
 model.MapOsfxAiBudget();            // in OnModelCreating, then add a migration; MapOsfxAgents() already does this
@@ -165,6 +173,8 @@ model.MapOsfxAiBudget();            // in OnModelCreating, then add a migration;
 
 On SQLite, delete the local database after adding the table (`rm -f src/Shop/shop.db src/Shop/shop.db-*`).
 
-Every call to `IChatClient` or the embedding generator made for a signed-in user or inside a tenant counts, including each round of an agent's tools. The count is in your database, so all instances share it. When nothing is left, the call is not made and the request answers 429 `ai_budget_spent`, with `Retry-After` until midnight UTC.
+Calls to `IChatClient` or the embedding generator count when made for a signed-in user or inside a tenant. That includes each round of an agent’s tools. Your database holds the count, so all instances share it. When nothing is left, Osfx skips the call and answers 429 `ai_budget_spent`, with `Retry-After` until midnight UTC.
 
-The limits are 200,000 tokens per user and 2,000,000 per tenant a day, set with [`Osfx:Ai:Budget:*`](../reference/configuration.md) (0 is no limit). The check is made before a call, so the last one can go over, and calls running at the same moment can each pass it. A server that reports no usage is counted by length, about four characters a token. Work with no user and no tenant, such as a scheduled job, isn't limited.
+The daily limits are 200,000 tokens per user and 2,000,000 per tenant. Change them with [`Osfx:Ai:Budget:*`](../reference/configuration.md) (0 is no limit).
+
+Osfx checks the budget before a call, so the last call can go over. Calls running at the same moment can each pass the check. When a server reports no usage, Osfx counts by length, about four characters a token. It doesn’t limit work with no user and no tenant, such as a scheduled job.

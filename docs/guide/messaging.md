@@ -2,37 +2,41 @@
 
 <!-- description: Do work after a request without losing it: a transactional outbox on Wolverine, handlers, retries, dead letters and tests. -->
 
-Do work after a request, and don't lose it: mail, calls to other systems, slow processing. Built on [Wolverine](https://wolverinefx.net/). It is **not** a mediator: endpoints still call the domain directly.
+Do work after a request, and don’t lose it: mail, calls to other systems, slow processing. Messaging is built on [Wolverine](https://wolverinefx.net/). It’s **not** a mediator: endpoints still call the domain directly.
 
 **You need:** an app from `osfx new Shop`.
 
 ## Add it to an app
 
+One command adds messaging to an existing app or a new one:
+
 ```bash
 osfx add messaging       # or: osfx new Shop --with messaging
 ```
 
-It adds the `Osfx.Messaging` package, this line in `Program.cs`, and `model.MapOsfxMessaging();` to the `DbContext`:
+It adds the `Osfx.Messaging` and `Osfx.Workflows` packages, this line in `Program.cs`, and `model.MapOsfxMessaging();` to the `DbContext`:
 
 ```csharp
 builder.AddOsfxMessaging<AppDb>(Database.ConnectionName);
 ```
 
-The store is Postgres when the AppHost provides the database connection, and a SQLite file otherwise, the same choice the database makes. There is no migration and no AppHost change.
+The message store is Postgres when the AppHost provides the database connection, and a SQLite file otherwise. Your database makes the same choice. You don’t need a migration or an AppHost change.
 
 ## 1. Give the handler something to do
 
-This example marks a note as announced, after the request. On `Note` in `Data/Note.cs`:
+This example marks a note as announced, after the request. Add this property to `Note` in `Data/Note.cs`:
 
 ```csharp
 public DateTime? AnnouncedAt { get; set; }
 ```
 
+Create a migration for the new column:
+
 ```bash
 osfx make:migration NoteAnnouncedAt
 ```
 
-`dotnet run` uses SQLite, which does not apply migrations. Stop the app and delete the database (all local data is lost):
+`dotnet run` uses SQLite, which doesn’t apply migrations. Stop the app and delete the database (all local data is lost):
 
 ```bash
 rm -f src/Shop/shop.db src/Shop/shop.db-*
@@ -40,11 +44,13 @@ rm -f src/Shop/shop.db src/Shop/shop.db-*
 
 ## 2. Handle
 
+A handler does the work when a message arrives. Generate one:
+
 ```bash
 osfx make:handler Notes/AnnounceNote --message NoteCreated
 ```
 
-It writes the handler and a failing test. Replace `src/Shop/Features/Notes/AnnounceNote.cs` with:
+The command writes the handler and a failing test. Replace `src/Shop/Features/Notes/AnnounceNote.cs` with:
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
@@ -72,7 +78,7 @@ public static class AnnounceNote
 
 ## 3. Publish
 
-In `CreateNote.cs`, take `IDbContextOutbox<AppDb>` instead of `AppDb`:
+Publish through the outbox so the data and the message save together. In `CreateNote.cs`, take `IDbContextOutbox<AppDb>` instead of `AppDb`:
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
@@ -102,13 +108,15 @@ public static class CreateNote
 }
 ```
 
+Publishing through the outbox follows these rules:
+
 - If the save fails, nothing is sent.
-- **Ids are known before the save**, because [the class assigns them](domain-and-data.md#ids), so they can go into the message.
+- You know ids before the save, because [the class assigns them](domain-and-data.md#ids), so they can go into the message.
 - Forgetting to flush is a build error (OSFX014).
 
 ## Test
 
-Replace `tests/Shop.Tests/Features/Notes/AnnounceNoteTests.cs` with:
+The test creates a note, waits for the handler and checks the result. Replace `tests/Shop.Tests/Features/Notes/AnnounceNoteTests.cs` with:
 
 ```csharp
 using System.Security.Claims;
@@ -136,32 +144,36 @@ public class AnnounceNoteTests(TestApp app) : IClassFixture<TestApp>
 }
 ```
 
+Run the checks:
+
 ```bash
 osfx check
 ```
 
-Handlers really run. `WaitForMessages` waits for them and throws if one failed. The message store needs a SQLite **file**, not an in-memory database, which the app's `TestApp` already uses.
+Handlers run in tests. `WaitForMessages` waits for them and throws if one failed. The message store needs a SQLite **file**, not an in-memory database. The app’s `TestApp` already uses a file.
 
 If two handlers take the same message, it executes twice and `SingleMessage` fails. Use `session.Executed.MessagesOf<NoteCreated>().Distinct().Single()`.
 
 ## Handler rules
 
+Write every handler with these rules in mind:
+
 - Several handlers for one message each succeed, fail and retry on their own.
 - **Delivery is at least once.** A handler must be safe to repeat; give external calls an idempotency key.
-- DbContext changes, and messages the handler publishes, are saved in one `SaveChanges` after it returns. `ExecuteUpdate`, `ExecuteDelete` and raw SQL run immediately, outside that save.
-- Return `Task`. Wolverine treats a return value as a new message; a returned union would be dropped (OSFX015).
-- Failures retry after 0.1s, 0.5s and 2s, then after 30s and 5 min, then go to the dead-letter table (`wolverine.wolverine_dead_letters` on Postgres).
+- Osfx saves DbContext changes, and messages the handler publishes, in one `SaveChanges` after it returns. `ExecuteUpdate`, `ExecuteDelete` and raw SQL run immediately, outside that save.
+- Return `Task`. Wolverine treats a return value as a new message, and would drop a returned union (OSFX015).
+- Failures retry after 0.1s, 0.5s and 2s, then after 30s and 5 min. After that, the message goes to the dead-letter table (`wolverine.wolverine_dead_letters` on Postgres).
 - With [tenancy](tenancy.md), the handler runs for the tenant the message was published for.
 
 ## Calling another service
 
-A handler is the place to call someone else's API.
+A handler is the place to call someone else’s API.
 
-- No database transaction is open while the handler runs, so a slow answer holds no locks. Its changes are saved after it returns.
-- If the call succeeds and the save then fails, the message is handled again and the call repeats. Send an idempotency key made from the message.
-- HTTP clients don't retry a `POST`, `PUT`, `PATCH` or `DELETE` by themselves ([service defaults](aspire.md)). To try again later, let the exception out.
+- No database transaction is open while the handler runs, so a slow answer holds no locks. Osfx saves the handler’s changes after it returns.
+- If the call succeeds and the save then fails, Wolverine handles the message again and the call repeats. Send an idempotency key made from the message.
+- HTTP clients don’t retry a `POST`, `PUT`, `PATCH` or `DELETE` by themselves ([service defaults](aspire.md)). To try again later, let the exception out.
 
-To choose how much later, add a rule. It takes precedence over the defaults. In `Program.cs`, with `using Wolverine.ErrorHandling;`:
+To choose how much later, add a rule. It takes precedence over the defaults. In `Program.cs`, add it with `using Wolverine.ErrorHandling;`:
 
 ```csharp
 builder.AddOsfxMessaging<AppDb>(Database.ConnectionName, m =>
@@ -170,9 +182,9 @@ builder.AddOsfxMessaging<AppDb>(Database.ConnectionName, m =>
 
 ## SQLite and non-Gregorian cultures
 
-Wolverine's SQLite store has a bug: when the machine's .NET culture uses a non-Gregorian calendar (for example `ar-SA`, `en-SA` or `fa-IR`), scheduled and delayed messages and delayed retries (the 30s and 5 min ones above) never run. With `th-TH` they run at once instead. Postgres and Gregorian cultures are not affected.
+Wolverine’s SQLite store has a bug with non-Gregorian calendars, such as those of `ar-SA`, `en-SA` or `fa-IR`. When the machine’s .NET culture uses one, scheduled messages, delayed messages and delayed retries never run. That includes the 30s and 5 min retries above. With `th-TH`, they run at once instead. The bug doesn’t affect Postgres or Gregorian cultures.
 
-`AddOsfxMessaging<Db>("db")`, the form `osfx new` writes, works around it when it picks SQLite: it switches the default culture's calendar to Gregorian and keeps its language and formats. This applies to releases after 0.6.21-preview; older ones need the line below.
+`osfx new` writes `AddOsfxMessaging<Db>("db")`, which works around the bug when it picks SQLite. It switches the default culture’s calendar to Gregorian and keeps its language and formats. This applies to releases after 0.6.21-preview; older ones need the following line.
 
 If you call the overload that takes a `configure` action and choose the store yourself, set the culture first thing in `Program.cs`:
 
@@ -186,7 +198,7 @@ This also changes how the rest of the app formats dates and numbers by default.
 
 ## Dead letters
 
-A message that used every retry waits in the dead-letter table. Fix the cause, then put it back or throw it away with `IDeadLetterAdmin` (registered for you):
+A message that used every retry waits in the dead-letter table. Fix the cause, then replay or discard it with `IDeadLetterAdmin` (registered for you):
 
 ```csharp
 await admin.SummaryAsync();                  // how many, by message type and exception
@@ -202,6 +214,8 @@ builder.Services.AddAuthorizationBuilder().AddPolicy("operator", p => p.RequireR
 app.MapOsfxDeadLetters("operator");
 ```
 
+The policy then guards these routes:
+
 | Route | Does |
 |---|---|
 | `GET /admin/dead-letters?messageType=&take=` | List, 50 by default, at most 500 |
@@ -211,7 +225,7 @@ app.MapOsfxDeadLetters("operator");
 
 ## Without `osfx add`
 
-Choose the message store where the app configures its database (`using Wolverine.Postgresql;` or `using Wolverine.Sqlite;`):
+You can wire messaging up by hand. Choose the message store where the app configures its database (`using Wolverine.Postgresql;` or `using Wolverine.Sqlite;`):
 
 ```csharp
 builder.AddOsfxMessaging<AppDb>(m => m.PersistMessagesWithPostgresql(connectionString, OsfxMessaging.Schema));
@@ -219,7 +233,7 @@ builder.AddOsfxMessaging<AppDb>(m => m.PersistMessagesWithPostgresql(connectionS
 builder.AddOsfxMessaging<AppDb>(m => m.PersistMessagesWithSqlite(connectionString));
 ```
 
-and map the outbox tables:
+Then map the outbox tables:
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder model)
@@ -233,11 +247,13 @@ The app refuses to start without that mapping.
 
 ## Before production
 
+Check these points before you deploy:
+
 - Wolverine creates and updates its own tables at startup, outside EF migrations. The database user needs that right.
-- Handler code is compiled at runtime on first use. Pre-generating it is not set up in Osfx.
+- Wolverine compiles handler code at runtime on first use. Osfx doesn’t set up pre-generating it.
 - Queues are local to the app (no broker). Several instances share them through the database.
 - Wolverine publishes no `net11.0` build; Osfx runs its `net10.0` build.
 
 ## Next
 
-[Workflows](workflows.md): processes that wait for messages and time.
+Read [Workflows](workflows.md) to build processes that wait for messages and time.

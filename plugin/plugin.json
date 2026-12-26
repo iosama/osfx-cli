@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "osfx",
-  "version": "0.1.0",
-  "description": "Agent skills for building Osfx apps: ASP.NET Core 11 and EF Core 11 with Osfx conventions.",
+  "version": "0.4.0",
+  "description": "Skills, agents, hooks and recipes for building Osfx apps: ASP.NET Core 11 and EF Core 11 with Osfx conventions.",
   "license": "Apache-2.0",
   "keywords": [
     "dotnet",
@@ -13,5 +13,22 @@
   "author": {
     "name": "Osfx"
   },
-  "repository": "https://github.com/iosama/osfx-cli"
+  "repository": "https://github.com/iosama/osfx-cli",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Osfx",
+        "shortDescription": "Build and check Osfx apps",
+        "longDescription": "Skills for ASP.NET Core 11 and EF Core 11 apps that use Osfx, and hooks that remind the agent to check its work.",
+        "developerName": "Osfx",
+        "category": "Coding",
+        "websiteURL": "https://osfx.dev",
+        "defaultPrompt": [
+          "Add a feature to this Osfx app and check it.",
+          "Fix the OSFX errors in this app."
+        ]
+      }
+    }
+  }
 }

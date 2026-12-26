@@ -4,19 +4,21 @@
 
 Run a process that takes longer than a request and waits for things: a welcome sequence, an order that waits for payment then shipping, an approval that expires.
 
-Osfx uses [Wolverine sagas](https://wolverinefx.net/guide/durability/sagas.html). The process is a row in your own database, found again by an id each message carries, and moved on by the methods of a class. There is nothing else to run.
+Osfx uses [Wolverine sagas](https://wolverinefx.net/guide/durability/sagas.html). The process is a row in your own database, which Wolverine finds by an id in each message. The methods of a class advance it. You don’t run anything else.
 
-**You need:** an app from `osfx new Shop` with [messaging](messaging.md) (`osfx add messaging`).
+**You need:** an app from `osfx new Shop` with [messaging](messaging.md) (`osfx add messaging`). That also adds `Osfx.Workflows` (`OsfxSaga`).
 
-> On SQLite with a non-Gregorian machine culture, delayed messages such as timeouts never run, or with `th-TH` run at once. Releases after 0.6.21-preview handle it; see [messaging](messaging.md#sqlite-and-non-gregorian-cultures) for older ones.
+> On SQLite with a non-Gregorian machine culture, delayed messages such as timeouts never run. With `th-TH`, they run at once. Releases after 0.6.21-preview handle this. For older ones, see [the SQLite culture workaround](messaging.md#sqlite-and-non-gregorian-cultures).
 
 ## 1. Make the workflow
+
+Generate a saga class:
 
 ```bash
 osfx make:saga NoteReview
 ```
 
-It writes `src/Shop/Sagas/NoteReview.cs`:
+The command writes `src/Shop/Sagas/NoteReview.cs`:
 
 ```csharp
 using Wolverine;
@@ -54,7 +56,7 @@ public sealed class NoteReview : OsfxSaga
 
 ## 2. Add its table
 
-In `Data/AppDb.cs` (with `using Shop.Sagas;`):
+The workflow needs a table for its rows. Add a `DbSet` in `Data/AppDb.cs` (with `using Shop.Sagas;`):
 
 ```csharp
 public DbSet<NoteReview> NoteReviews => Set<NoteReview>();
@@ -70,11 +72,13 @@ model.Entity<NoteReview>(saga =>
 });
 ```
 
+Create the migration:
+
 ```bash
 osfx make:migration NoteReviews
 ```
 
-`dotnet run` uses SQLite, which does not apply migrations. Stop the app and delete the database (all local data is lost):
+`dotnet run` uses SQLite, which doesn’t apply migrations. Stop the app and delete the database (all local data is lost):
 
 ```bash
 rm -f src/Shop/shop.db src/Shop/shop.db-*
@@ -92,7 +96,7 @@ await outbox.SaveChangesAndFlushMessagesAsync(ct);
 
 ## 4. Check it
 
-Don't wait a day: send the messages yourself. `tests/Shop.Tests/Features/Notes/NoteReviewTests.cs`:
+Don’t wait a day: send the messages yourself. Add `tests/Shop.Tests/Features/Notes/NoteReviewTests.cs`:
 
 ```csharp
 using System.Security.Claims;
@@ -125,25 +129,29 @@ public class NoteReviewTests(TestApp app) : IClassFixture<TestApp>
 }
 ```
 
+Run the checks:
+
 ```bash
 osfx check
 ```
 
-Cover starting, finishing early, the timeout once, and a timeout that arrives late.
+In your tests, cover starting, finishing early, the timeout once, and a timeout that arrives late.
 
 ## How it works
 
-- **`Start`** runs when no workflow with that id exists. What it returns is saved, and the messages it returns are sent, in one transaction.
-- **`Handle`** runs for an existing workflow. Instance methods may take services (`IMailer`, your `DbContext`, `ILogger`) as parameters. Return a message, or a tuple of them, to send more.
-- **`MarkCompleted()`** deletes the row when the method returns.
-- **Finding the row.** A message names its workflow by a property marked `[SagaIdentity]` (`using Wolverine.Persistence.Sagas;`), else `<Saga>Id`, `SagaId` or `Id`. Wolverine also passes the id along on messages the workflow itself sends.
-- **A `TimeoutMessage`** is delivered after its delay, from the database, so it survives restarts and deploys. Days and weeks are fine.
+A saga’s methods and messages follow these conventions:
 
-Derive from `OsfxSaga`, not Wolverine's `Saga`: it adds a revision that changes on every save. Two messages for one workflow at the same moment can't then overwrite each other; the loser fails and is retried against the new state. The `DbContext` must use `UseOsfxEntities()`, as in any Osfx app.
+- **`Start`**: runs when no workflow with that id exists. Its state is saved, and the messages it returns are sent, in one transaction.
+- **`Handle`**: runs for an existing workflow. Instance methods may take services (`IMailer`, your `DbContext`, `ILogger`) as parameters. Return a message, or a tuple of them, to send more.
+- **`MarkCompleted()`**: deletes the row when the method returns.
+- **Finding the row**: a message names its workflow by a property marked `[SagaIdentity]` (`using Wolverine.Persistence.Sagas;`), else `<Saga>Id`, `SagaId` or `Id`. Wolverine also passes the id along on messages the workflow itself sends.
+- **`TimeoutMessage`**: delivered after its delay, from the database, so it survives restarts and deploys. Days and weeks are fine.
+
+Derive from `OsfxSaga`, not Wolverine’s `Saga`: it adds a revision that changes on every save. Two messages for one workflow at the same moment then can’t overwrite each other. One save fails, and Wolverine retries that message against the new state. The `DbContext` must use `UseOsfxEntities()`, as in any Osfx app.
 
 ## A bigger example
 
-A user who registers and hasn't written a post within three days gets one nudge. `UserRegistered` and `PostWritten` are messages the app publishes.
+This workflow sends one nudge to a user who hasn’t written a post three days after registering. `UserRegistered` and `PostWritten` are messages the app publishes.
 
 ```csharp
 public sealed record JourneyNudge(string Id) : TimeoutMessage(TimeSpan.FromDays(3));
@@ -171,25 +179,27 @@ public sealed class WelcomeJourney : OsfxSaga
 
 ## Late messages
 
-A message that arrives after the workflow finished (a timeout once it was completed, a duplicate, a user who acted twice) finds no row. Without a `NotFound` for it, Wolverine throws, retries, and puts it in the dead-letter table. So each message a workflow handles needs one, and it is a build error without (OSFX024):
+A message that arrives after the workflow finished finds no row. Examples are a timeout after completion, a duplicate, or a user who acted twice. Without a `NotFound` for it, Wolverine throws, retries, and puts it in the dead-letter table. So each message a workflow handles needs one, and a missing one is a build error (OSFX024):
 
 ```csharp
 public static void NotFound(NoteReviewTimedOut message) { }       // nothing left to do
 ```
 
-A message that also starts the workflow doesn't need it. Use `NotFound` to do something instead, such as telling the sender, if ignoring is wrong.
+A message that also starts the workflow doesn’t need it. If ignoring a late message is wrong, use `NotFound` to do something instead, such as telling the sender.
 
 ## Things to keep in mind
 
-- **Methods run at least once.** A retry runs the method again, so keep side effects safe to repeat (an idempotency key when calling out). Changes to the workflow's own fields and the messages it returns are saved together, so those happen once.
-- **Don't call `bus.InvokeAsync` on the workflow's own messages from inside it.** Return the message instead.
-- **Several workflow types may handle one message**; handlers are kept separate, as in all Osfx messaging.
+Keep these rules in mind as your workflows grow:
+
+- **Methods run at least once.** A retry runs the method again, so keep side effects safe to repeat (an idempotency key when calling out). Osfx saves changes to the workflow’s own fields together with the messages it returns, so those happen once.
+- **Don’t call `bus.InvokeAsync` on the workflow’s own messages from inside it.** Return the message instead.
+- **Several workflow types may handle one message.** Osfx keeps their handlers separate, as in all Osfx messaging.
 - **State is yours.** Put in the row what the next step needs; load anything bigger by id. Add columns like any entity, with a migration.
 - **Querying them** is plain EF Core: `db.NoteReviews.CountAsync()`. Finished ones are gone, so keep a record in your own table if you need history.
 
 ## One delay, no workflow
 
-For "do this later" with no state, return the message delayed (`using Wolverine;`):
+You don’t need a saga to delay one message. For “do this later” with no state, return the message delayed (`using Wolverine;`):
 
 ```csharp
 public static object Handle(OrderPaid paid) => new SendReceipt(paid.OrderId).DelayedFor(TimeSpan.FromMinutes(10));
@@ -199,4 +209,4 @@ public static object Handle(OrderPaid paid) => new SendReceipt(paid.OrderId).Del
 
 ## When a saga is not enough
 
-A saga is a state machine: each message moves it one step. That reads well up to a few states. If your process is long, branches a lot, loops, or needs compensation across services, use a workflow engine that runs ordinary code, such as [Temporal](https://temporal.io/), which needs its own server. Osfx doesn't wrap one.
+A saga is a state machine: each message advances it one step. That reads well with few states. Some processes are long, branch heavily, loop, or need compensation across services. For those, use a workflow engine that runs ordinary code, such as [Temporal](https://temporal.io/). Temporal needs its own server, and Osfx doesn’t wrap it.

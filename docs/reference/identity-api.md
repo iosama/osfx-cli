@@ -2,9 +2,11 @@
 
 <!-- description: Every identity route: method, path, body, success status and failure codes. -->
 
-Mapped by `app.MapOsfxIdentity<TUser>()`. They're in your OpenAPI document too. Constants: `OsfxIdentityRoutes`. Start with [Authentication](../guide/authentication.md).
+This reference lists each identity route with its method, path, body, success status and failure codes. `app.MapOsfxIdentity<TUser>()` maps the routes, and your OpenAPI document includes them. Their constants are in `OsfxIdentityRoutes`; to set up sign-in, start with [Authentication](../guide/authentication.md).
 
 ## Accounts and passwords
+
+These endpoints register users, sign them in and out, and change or reset passwords.
 
 | Method and path | Needs sign-in | Body | Success | Failures |
 |---|---|---|---|---|
@@ -20,7 +22,7 @@ An account is `{ "id": "...", "email": "...", "roles": [] }`.
 
 ## Email confirmation
 
-Only when `Osfx:Identity:ConfirmEmailUrl` is set.
+These endpoints confirm a user’s address. They exist only when `Osfx:Identity:ConfirmEmailUrl` is set.
 
 | Method and path | Needs sign-in | Body | Success | Failures |
 |---|---|---|---|---|
@@ -29,7 +31,7 @@ Only when `Osfx:Identity:ConfirmEmailUrl` is set.
 
 ## Change email
 
-Only when `Osfx:Identity:ChangeEmailUrl` is set.
+These endpoints move an account to a new address. They exist only when `Osfx:Identity:ChangeEmailUrl` is set.
 
 | Method and path | Needs sign-in | Body | Success | Failures |
 |---|---|---|---|---|
@@ -38,11 +40,15 @@ Only when `Osfx:Identity:ChangeEmailUrl` is set.
 
 ## Delete account
 
+This endpoint deletes the signed-in user’s account.
+
 | Method and path | Needs sign-in | Body | Success | Failures |
 |---|---|---|---|---|
 | `POST /auth/delete-account` | Yes | `password` (empty for a provider-only account) | `204` | `400 invalid`, `409 account_not_deletable` |
 
 ## Two-factor
+
+These endpoints set up and manage two-factor sign-in with an authenticator app.
 
 | Method and path | Needs sign-in | Body | Success | Failures |
 |---|---|---|---|---|
@@ -54,7 +60,7 @@ Only when `Osfx:Identity:ChangeEmailUrl` is set.
 
 ## Passkeys
 
-Only when `Osfx:Identity:PasskeyDomain` is set. [Browser code](../guide/authentication.md#passkeys).
+These endpoints manage passkeys and sign users in with them. They exist only when `Osfx:Identity:PasskeyDomain` is set; see the [browser code for passkeys](../guide/authentication.md#passkeys).
 
 | Method and path | Needs sign-in | Body | Success | Failures |
 |---|---|---|---|---|
@@ -67,7 +73,7 @@ Only when `Osfx:Identity:PasskeyDomain` is set. [Browser code](../guide/authenti
 
 ## Other providers
 
-Only when a provider is configured. [Guide](../guide/authentication.md#sign-in-with-another-provider).
+These endpoints sign users in with another provider and unlink it. They exist only when you configure a provider; see [signing in with another provider](../guide/authentication.md#sign-in-with-another-provider).
 
 | Method and path | Needs sign-in | Query | Success | Failures |
 |---|---|---|---|---|
@@ -76,14 +82,14 @@ Only when a provider is configured. [Guide](../guide/authentication.md#sign-in-w
 | `GET /auth/external/callback` | | Used by the flow itself | `302` to `returnUrl` | `?error=<code>` |
 | `DELETE /auth/external/{provider}` | Yes | | `204` | `404`, `409 last_sign_in_method` |
 
-## Common to all
+## Responses every endpoint shares
 
-All can also answer `401 unauthenticated`, `403 cross_site_request`, `429 rate_limited` and `500 server_error` where they apply. Endpoints that manage the account's own password, two-factor, passkeys or links answer `403 forbidden` to callers with a provider's token, who have no account here.
+Every endpoint can also answer `401 unauthenticated`, `403 cross_site_request`, `429 rate_limited` and `500 server_error` where they apply. Some endpoints manage the account’s own password, two-factor, passkeys or links. They answer `403 forbidden` to callers with a provider’s token, who have no account here.
 
-Field errors use the request's names (except that a wrong `password` on change-email and delete-account is reported as `currentPassword`):
+Field errors use the request’s names, with one exception. Change-email and delete-account report a wrong `password` as `currentPassword`:
 
 ```json
 { "status": 400, "code": "invalid", "errors": { "password": ["Passwords must be at least 12 characters."] } }
 ```
 
-`identity.Registration = false` removes register; `identity.PasswordReset = false` removes the forgot and reset endpoints.
+`identity.Registration = false` removes register. `identity.PasswordReset = false` removes the forgot and reset endpoints.

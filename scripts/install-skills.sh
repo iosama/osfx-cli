@@ -4,7 +4,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/iosama/osfx-cli/main/scripts/install-skills.sh | bash
 #
-# Run it again to update. Once `osfx` is installed, `osfx agent init --global` does the same.
+# Run it again to update. Once `osfx` is installed, `osfx skills install --global` does the same.
 set -euo pipefail
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -16,6 +16,8 @@ skills="$(echo "$tmp"/*/plugin/skills)"
 
 for target in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
   mkdir -p "$target"
+  # The single "osfx" skill was split into the osfx-* skills.
+  if grep -qx 'name: osfx' "$target/osfx/SKILL.md" 2>/dev/null; then rm -rf "${target:?}/osfx"; fi
   for skill in "$skills"/*/; do
     name="$(basename "$skill")"
     rm -rf "${target:?}/$name"

@@ -2,13 +2,15 @@
 
 <!-- description: Say who may call each endpoint, require a role, and keep each user's rows to themselves. The build checks it, and a test proves it. -->
 
+Every endpoint declares who may call it with `[Access]`, and `.OwnedBy(user)` keeps each user’s rows to that user. The build checks both, and a test proves them.
+
 **Goal:** only the right people call an endpoint, and each user sees only their own rows.
 
 **You need:** an app from `osfx new Shop` (see [Getting started](../getting-started.md)). It has the `Note` entity used below.
 
 ## Every endpoint says who may call it
 
-Put `[Access]` on each endpoint class.
+Put `[Access]` on each endpoint class to name its callers:
 
 | Attribute | Who |
 |---|---|
@@ -16,20 +18,22 @@ Put `[Access]` on each endpoint class.
 | `[Access(Access.Authenticated)]` | Any signed-in caller |
 | `[Access("PolicyName")]` | Callers who pass that policy |
 
-Leaving it out is a build error (`OSFX001`). With [tenancy](tenancy.md), `[Access("tenant")]` means a member of the tenant, and `[Access("tenant:admin")]` an admin or above.
+If you leave it out, the build fails with `OSFX001`. With [tenancy](tenancy.md), `[Access("tenant")]` means a member of the tenant, and `[Access("tenant:admin")]` an admin or above.
 
-A caller who is not signed in gets `401`. A signed-in caller who fails the policy gets `403`.
+A caller who isn’t signed in gets `401`. A signed-in caller who fails the policy gets `403`.
 
 ## Roles and policies
 
-1. Register the policy in `src/Shop/Program.cs`, above `var app = builder.Build();`. Policies are plain ASP.NET Core.
+To limit an endpoint to a role, register a policy, name it on the endpoint and give users the role:
+
+1. Register the policy in `src/Shop/Program.cs`, above `var app = builder.Build();`. Policies are plain ASP.NET Core:
 
    ```csharp
    builder.Services.AddAuthorizationBuilder()
        .AddPolicy("Editor", p => p.RequireRole("editor"));
    ```
 
-2. Name it on the endpoint class, in place of `[Access(Access.Authenticated)]`.
+2. Name it on the endpoint class, in place of `[Access(Access.Authenticated)]`:
 
    ```csharp
    [Access("Editor")]
@@ -48,15 +52,15 @@ A caller who is not signed in gets `401`. A signed-in caller who fails the polic
    await users.AddToRoleAsync(user!, "editor");
    ```
 
-   `app` is the running app, as in a test. In your own code, inject `RoleManager<OsfxRole>` and `UserManager<AppUser>`, for example into a [seeder](testing.md) for development. The role applies from the user's next sign-in.
+   In this sample, `app` is the running app, as in a test. In your own code, inject `RoleManager<OsfxRole>` and `UserManager<AppUser>`, for example into a development [seeder](testing.md). The role applies from the user’s next sign-in.
 
 With an identity provider, roles come from the token. Set [`Osfx:Auth:RoleClaim`](authentication.md#tokens-from-an-identity-provider) and skip step 3.
 
-## Users' own data
+## Users’ own data
 
-The most common API hole: `DELETE /notes/42` deletes note 42 for whoever asks.
+Without an ownership check, `DELETE /notes/42` deletes note 42 for whoever asks. Mark owned rows, set the owner and narrow your queries.
 
-1. Mark rows that belong to someone with `IOwned`. The new app's `Note` already is:
+1. Mark rows that belong to someone with `IOwned`. The new app’s `Note` already does:
 
    ```csharp
    public sealed class Note : IOwned
@@ -69,7 +73,7 @@ The most common API hole: `DELETE /notes/42` deletes note 42 for whoever asks.
    }
    ```
 
-2. Set the owner when you create. This line is in `CreateNote.cs`:
+2. Set the owner when you create. `CreateNote.cs` has this line:
 
    ```csharp
    var note = new Note { OwnerId = user.UserId(), Title = input.Title.Trim(), CreatedAt = clock.GetUtcNow().UtcDateTime };
@@ -96,17 +100,17 @@ The most common API hole: `DELETE /notes/42` deletes note 42 for whoever asks.
    }
    ```
 
-Someone else's note is then **not found** (`404`), which doesn't reveal that it exists.
+Someone else’s note is then not found (`404`), which doesn’t reveal that it exists.
 
 ### The build checks it
 
-Take `.OwnedBy(user)` out and the build fails:
+The analyzer catches owned rows that an endpoint reaches without the owner. If you remove `.OwnedBy(user)`, the build fails:
 
 ```text
 error OSFX017: Endpoint 'DeleteNote' touches every user's 'Note'. Chain .OwnedBy(user), or put [AllOwners] on Handle if that is meant.
 ```
 
-`OSFX017` also fires when you remove, update or attach a row that was not loaded through `.OwnedBy(user)` in the endpoint, for example one built from the caller's id. Load it first:
+`OSFX038` fires when you remove, update or attach a row the endpoint didn’t load through `.OwnedBy(user)`. An example is a row built from the caller’s id. Load the row first:
 
 ```csharp
 var order = await db.Orders.OwnedBy(user).FirstOrDefaultAsync(o => o.Id == id, ct);
@@ -119,7 +123,7 @@ await db.SaveChangesAsync(ct);
 
 (`Order` stands for any `IOwned` entity of yours.)
 
-When reaching everyone's rows is the point, say so on `Handle`:
+When you mean to reach everyone’s rows, say so on `Handle`:
 
 ```csharp
 [AllOwners]   // public posts, admin screens
@@ -127,18 +131,20 @@ When reaching everyone's rows is the point, say so on `Handle`:
 
 `[AllOwners]` turns off the check for reads **and** writes in that endpoint. If it changes rows, check the caller yourself. `osfx check` lists every place that uses it.
 
-### What the rule doesn't see
+### What the rule doesn’t see
+
+The ownership rules don’t check these:
 
 - Navigation properties (`db.Folders.Include(f => f.Notes)`).
 - Code outside endpoint and tool classes: helpers, message handlers, jobs.
 - Raw SQL.
 - The `OwnerId` you set on a new row.
 
-For sharing and teams, where "owner" isn't enough, write the condition in your query or use ASP.NET Core's [resource-based authorization](https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased).
+For sharing and teams, where an owner isn’t enough, write the condition in your query or use ASP.NET Core’s [resource-based authorization](https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased).
 
 ## Test it
 
-A second user must get `404`. `tests/Shop.Tests/Features/Notes/DeleteNoteTests.cs`:
+Prove ownership with a second user, who must get `404`. Save this test as `tests/Shop.Tests/Features/Notes/DeleteNoteTests.cs`:
 
 ```csharp
 using System.Net;
@@ -165,6 +171,8 @@ public class DeleteNoteTests(TestApp app) : IClassFixture<TestApp>
 }
 ```
 
+Run the check:
+
 ```bash
 osfx check
 ```
@@ -181,10 +189,13 @@ Test that a caller without the role gets `403`.
 
 ## Common errors
 
+Match the status or rule ID you see to its cause:
+
 | You see | Cause |
 |---|---|
 | `OSFX001` at build | An endpoint has no `[Access]` |
-| `OSFX017` at build | Owned rows reached without `.OwnedBy(user)` |
+| `OSFX017` at build | Owned rows read without `.OwnedBy(user)` |
+| `OSFX038` at build | An owned row written that wasn’t loaded through `.OwnedBy(user)` |
 | `401` `unauthenticated` | No sign-in cookie or token |
 | `403` | Signed in, but the policy said no. A new role needs a new sign-in |
 | `404` for your own row | It was created with a different `OwnerId` |

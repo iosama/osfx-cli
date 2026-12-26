@@ -4,12 +4,15 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 
 | Package | Version | License |
 |---|---|---|
+| Aspire.Hosting | 17.0.1 | MIT |
 | Aspire.Hosting.AppHost | 17.0.1 | MIT |
 | Aspire.Hosting.Dotnet | 17.0.1 | MIT |
 | Aspire.Hosting.EntityFrameworkCore | 17.0.1-preview.1.26602.2 | MIT |
+| Aspire.Hosting.Foundry | 17.0.1-preview.1.26602.2 | MIT |
 | Aspire.Hosting.JavaScript | 17.0.1 | MIT |
 | Aspire.Hosting.Keycloak | 17.0.1-preview.1.26602.2 | MIT |
 | Aspire.Hosting.PostgreSQL | 17.0.1 | MIT |
+| Aspire.Hosting.Qdrant | 17.0.1 | MIT |
 | Aspire.Hosting.Testing | 17.0.1 | MIT |
 | Aspire.Hosting.Valkey | 17.0.1 | MIT |
 | Aspire.Hosting.Yarp | 17.0.1 | MIT |
@@ -33,6 +36,7 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 | Microsoft.CodeAnalysis | 5.12.0 | MIT |
 | Microsoft.CodeAnalysis.CSharp | 5.12.0 | MIT |
 | Microsoft.CodeAnalysis.CSharp.Scripting | 5.12.0 | MIT |
+| Microsoft.CodeAnalysis.PublicApiAnalyzers | 5.6.0 | MIT |
 | Microsoft.CodeAnalysis.Scripting | 5.12.0 | MIT |
 | Microsoft.CodeAnalysis.Workspaces.MSBuild | 5.12.0 | MIT |
 | Microsoft.EntityFrameworkCore | 11.0.1 | MIT |
@@ -44,6 +48,7 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 | Microsoft.Extensions.ServiceDiscovery | 11.0.1 | MIT |
 | Microsoft.Kiota.Bundle | 2.2.0 | MIT |
 | ModelContextProtocol.AspNetCore | 2.4.1 | Apache-2.0 |
+| ModelContextProtocol.Core | 2.4.1 | Apache-2.0 |
 | Microsoft.Extensions.AI | 11.0.1 | MIT |
 | Microsoft.Extensions.AI.OpenAI | 11.0.1 | MIT |
 | Microsoft.NET.Test.Sdk | 18.12.0 | MIT |
@@ -70,9 +75,13 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 
 Containers that Osfx's development defaults start (SeaweedFS, Mailpit, Valkey, Postgres, pgAdmin) are separate programs under their own licenses; Osfx doesn't redistribute them.
 
+## Contributor agent skills (this repository only)
+
+`.agents/skills/` vendors a small set of [dotnet/skills](https://github.com/dotnet/skills) (`33c0c744b09ba5c8c0f73b0ec12cbedbc8806412`) and [microsoft/aspire-skills](https://github.com/microsoft/aspire-skills) (`e529b608336cd41c1b1262aa76d00d9e4ef1bff8`) for agents working in this private repo. They are not shipped to apps, NuGet packages, templates or `iosama/osfx-cli`. See `.agents/skills/SOURCE.md`, `LICENSE.dotnet` and `LICENSE.aspire`. Both upstreams are MIT.
+
 ## Code Osfx copies into your app
 
-`osfx new --frontend react` writes shadcn/ui components into `web/src/components/ui`, and the [shadcn/ui](https://github.com/shadcn-ui/ui) agent skill (commit c666d3c, adjusted for Osfx) into `.agents/skills/shadcn` and `.claude/skills/shadcn`. Both are under this license:
+`osfx new --frontend react` and `osfx add web` write [shadcn/ui](https://github.com/shadcn-ui/ui) components into `web/src/components/ui`. They are under this license:
 
 ```
 MIT License

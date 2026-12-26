@@ -2,17 +2,19 @@
 
 <!-- description: What the osfx command line tool sends when you turn statistics on, and how to turn them off. -->
 
-The `osfx` command can send anonymous usage statistics. **It is off until you say yes.** It is only the command line tool: the Osfx packages and the apps you build send nothing.
+The `osfx` command can send anonymous usage statistics. **It is off until you say yes.** Only the command-line tool sends them: the Osfx packages and the apps you build send nothing.
 
 ## Turning it on or off
 
-The first time you run a command at a terminal, `osfx` asks once. The default is no.
+You choose whether to send statistics. The first time you run a command at a terminal, `osfx` asks once, and the default is no. Use these commands to check or change your answer:
 
 ```bash
 osfx telemetry status      # on or off, why, and your install id
 osfx telemetry enable
 osfx telemetry disable     # also forgets the install id
 ```
+
+Environment variables override or extend your answer:
 
 | Setting | Effect |
 |---|---|
@@ -26,7 +28,7 @@ Your answer is kept in `~/.osfx/telemetry.json`, or in `$OSFX_HOME/telemetry.jso
 
 ## What is sent
 
-One event after each command:
+`osfx` sends one event after each command, except the `osfx telemetry` commands. The event has these fields:
 
 | Field | Example |
 |---|---|
@@ -42,8 +44,8 @@ One event after each command:
 
 ## Where it goes
 
-The command posts to `https://t.osfx.dev`, run by the Osfx author on Cloudflare. It refuses anything that is not on the list above, does not log requests, and forwards the event to [PostHog](https://posthog.com) in the EU. Your IP address is not forwarded or stored, and no location is derived. Events are kept for up to one year.
+Events go through the Osfx author’s server to PostHog. The command posts to `https://t.osfx.dev`, run by the Osfx author on Cloudflare. It refuses anything that is not on the list above, does not log requests, and forwards the event to [PostHog](https://posthog.com) in the EU. Your IP address is not forwarded or stored, and no location is derived. Events are kept for up to one year.
 
 ## Questions and deletion
 
-Write to **privacy@osfx.dev**. To have your data deleted, include the id from `osfx telemetry status`.
+For questions, write to privacy@osfx.dev. To have your data deleted, include the id from `osfx telemetry status`.

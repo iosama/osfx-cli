@@ -2,16 +2,20 @@
 
 <!-- description: Let a customer's server, script or CI job call your app with a key its managers make: add the battery, open an endpoint, call it, test it. -->
 
-Goal: a customer's server creates an order in your app with a key.
+Let a customer’s server, script or continuous integration (CI) job call your app with a key its managers make and revoke. You add the battery, open endpoints to keys, call them, and test them.
 
-A key belongs to a [tenant](tenancy.md) (a customer organisation), and reaches only the endpoints you open to keys. For the whole job, from customer to revoked key, see [an API for your customers](../use-cases/customer-api.md).
+A key belongs to a [tenant](tenancy.md) (a customer organisation) and reaches only the endpoints you open to keys.
 
 ## Before you start
 
+You need an app with tenancy.
+
 - An app made with `osfx new Shop` ([Quickstart](../getting-started.md)). Run the commands in its folder.
-- Apps without tenants can't have keys.
+- Apps without tenants can’t have keys.
 
 ## 1. Add API keys
+
+Add the battery, then migrate.
 
 ```sh
 osfx add api-keys        # adds tenancy too, if missing
@@ -127,13 +131,33 @@ public static class CreateOrder
 }
 ```
 
+Keep `src/Shop/Features/Orders/ListOrders.cs` closed to keys, so people can list orders and keys can’t:
+
+```csharp
+using Microsoft.AspNetCore.Http.HttpResults;
+using Shop.Data;
+
+namespace Shop.Features.Orders;
+
+/// <summary>No [ApiKey]: people can list orders, keys can't.</summary>
+[Endpoint("GET", "/orders")]
+[Access("tenant")]
+public static class ListOrders
+{
+    public static async Task<Ok<Paged<ShowOrder.Response>>> Handle([AsParameters] PageQuery page, AppDb db, CancellationToken ct) =>
+        TypedResults.Ok(await db.Orders
+            .OrderBy(o => o.CreatedAt).ThenBy(o => o.Id)
+            .ToPageAsync(page, o => new ShowOrder.Response(o.Id, o.Product, o.Quantity, o.CreatedBy, o.PaidAt), ct));
+}
+```
+
 Then make the migration:
 
 ```sh
 osfx make:migration AddOrders
 ```
 
-**Without `[ApiKey]` no key can call an endpoint**, whatever its `[Access]` says: sign-in and account routes, `/tenants`, hubs and `/mcp` included. The scope is a name you choose, without spaces. A key holds some scopes, and needs the endpoint's one. A key can only be given a scope that some endpoint names.
+**Without `[ApiKey]` no key can call an endpoint**, whatever its `[Access]` says: sign-in and account routes, `/tenants`, hubs and `/mcp` included. The scope is a name you choose, without spaces. A key holds scopes, and needs the endpoint’s one. You can only give a key a scope that an endpoint names.
 
 `[ApiKey]` on `[Access(Access.Anyone)]` is a build error (OSFX034). The OpenAPI document shows which operations take a key, and with which scope.
 
@@ -152,6 +176,8 @@ In another terminal, sign up, make an organisation and make a key. Use the addre
 B=https://localhost:7080; H='Content-Type: application/json'
 curl --http1.1 -c jar -H "$H" $B/auth/register -d '{"email":"ana@example.com","password":"a long enough password"}'
 curl --http1.1 -b jar -H "$H" $B/tenants -d '{"name":"Acme","slug":"acme"}'
+curl --http1.1 -b jar -H 'X-Tenant: acme' $B/tenant/api-keys/scopes
+# ["orders:read","orders:write"]
 curl --http1.1 -b jar -H 'X-Tenant: acme' -H "$H" $B/tenant/api-keys -d '{"name":"ci","scopes":["orders:write"]}'
 ```
 
@@ -160,9 +186,22 @@ The last answer is `201` with `{"id":"...","key":"key_..."}`. The key is shown t
 ```sh
 KEY=key_...        # from the answer
 curl --http1.1 -H "Authorization: Bearer $KEY" -H "$H" $B/orders -d '{"product":"Tea","quantity":2}'
+curl --http1.1 -H "Authorization: Bearer $KEY" $B/orders      # 403 api_key_not_allowed
 ```
 
-It answers `201`, and `createdBy` starts with `key_`. No `X-Tenant` is needed: the key says which organisation it is.
+The first call answers `201`, and `createdBy` starts with `key_`. No `X-Tenant` is needed: the key says which organisation it is.
+
+### List and revoke the key
+
+A manager lists keys by name, role, scopes, maker and last use, then revokes one by its `id`:
+
+```bash
+ID=...        # the key's id
+curl --http1.1 -b jar -H 'X-Tenant: acme' $B/tenant/api-keys                  # name, role, scopes, who, last use
+curl --http1.1 -b jar -H 'X-Tenant: acme' -X DELETE $B/tenant/api-keys/$ID    # 204
+curl --http1.1 -H "Authorization: Bearer $KEY" -H "$H" $B/orders -d '{"product":"Tea","quantity":2}'
+# 401 unauthenticated
+```
 
 ## 4. Test it
 
@@ -211,24 +250,95 @@ public class ApiKeyTests(TestApp app) : IClassFixture<TestApp>
 dotnet test
 ```
 
+### Test more cases
+
+Add these helpers, so each test gets its own organisation and shares nothing. `tests/Shop.Tests/Organisation.cs`:
+
+```csharp
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text.Json;
+
+namespace Shop.Tests;
+
+/// <summary>A new organisation and its owner, signed in with test auth. One per test, so tests share nothing.</summary>
+public sealed record Organisation(Guid Id, string Slug, HttpClient Owner)
+{
+    private sealed record Tenant(Guid Id, string Slug);
+    private sealed record Key(Guid Id, [property: System.Text.Json.Serialization.JsonPropertyName("key")] string Token);
+
+    public static async Task<Organisation> Create(TestApp app)
+    {
+        var slug = $"org-{Guid.NewGuid():N}"[..20];
+        var owner = app.ClientAs((ClaimTypes.NameIdentifier, $"owner-{slug}"), (ClaimTypes.Email, $"owner@{slug}.test"));
+        var response = await owner.PostAsJsonAsync("/tenants", new { name = slug, slug });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var tenant = (await response.Content.ReadFromJsonAsync<Tenant>())!;
+        owner.DefaultRequestHeaders.Add("X-Tenant", slug);
+        return new(tenant.Id, slug, owner);
+    }
+
+    /// <summary>A real key, made the way a manager makes one, and a client that sends it.</summary>
+    public async Task<(Guid Id, HttpClient Client)> CreateKey(TestApp app, params string[] scopes)
+    {
+        var response = await Owner.PostAsJsonAsync("/tenant/api-keys", new { name = "ci", scopes, expiresInDays = 30 });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var key = (await response.Content.ReadFromJsonAsync<Key>())!;
+        return (key.Id, ClientWith(app, key.Token));
+    }
+
+    public static HttpClient ClientWith(TestApp app, string token)
+    {
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        return client;
+    }
+}
+
+public static class Assertions
+{
+    /// <summary>The status and the error code, which is the part of an error clients rely on.</summary>
+    public static async Task Refused(this Task<HttpResponseMessage> call, HttpStatusCode status, string? code = null)
+    {
+        var response = await call;
+        Assert.Equal(status, response.StatusCode);
+        if (code is not null)
+            Assert.Equal(code, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+    }
+}
+```
+
+Cover these cases for every endpoint you open to keys:
+
+- A key writes in its own organisation, `createdBy` is `key_{id:N}`, and another organisation gets `404` for the row.
+- A key gets `403 api_key_not_allowed` on endpoints without `[ApiKey]`, including `/tenant/api-keys`.
+- A key with another scope gets `403 api_key_scope`, and `X-Tenant` naming another organisation gets `403 tenant_forbidden`.
+- A revoked, expired or made-up key gets `401`. Make a key with `expiresInDays = 30`, then call `app.Clock.Advance(TimeSpan.FromDays(31))`.
+- A suspended organisation’s key gets `403 tenant_forbidden`. Suspend it with `ITenantAdmin.SuspendAsync`.
+- An unknown scope gets `422 unknown_scope`. A member can’t make keys, and an admin can’t make an `owner` key (`403 tenant_forbidden`).
+- The key list shows the role (`member` by default) and never the key.
+
 ## Manage keys
 
 Managers (`admin` and above by default) use these, or the **API keys** page that a multi-tenant [web app](frontend.md) shows once the app has keys. A key, an agent or an operator on a support visit may not.
 
 | Request | Does |
 |---|---|
-| `GET /tenant/api-keys` | The tenant's keys: name, role, scopes, who made it, expiry, last use. Never the key |
+| `GET /tenant/api-keys` | The tenant’s keys: name, role, scopes, who made it, expiry, last use. Never the key |
 | `GET /tenant/api-keys/scopes` | The scopes your endpoints name |
 | `POST /tenant/api-keys` | `{ "name", "scopes", "role"?, "expiresInDays"? }`; answers with `{ "id", "key" }` |
 | `DELETE /tenant/api-keys/{id}` | Revokes it at once; not a key with a role above yours |
 
-`name` is 1 to 100 characters. `expiresInDays` is 1 to 3650; without it the key never expires. A tenant has at most 100 keys. "Last use" is updated at most once a minute.
+`name` is 1 to 100 characters. `expiresInDays` is 1 to 3650; without it the key never expires. A tenant has at most 100 keys. “Last use” is updated at most once a minute.
 
 ## What a key is
 
+A key lets a customer’s program call chosen endpoints.
+
 - **It belongs to the tenant**, not to who made it, and keeps working when they leave. Every query is kept to that tenant.
-- **It has a role there**, the lowest unless asked for more, and never more than its maker's. `[Access("tenant:admin")]` applies to it as to a member.
-- **It is not a user.** `user.IsApiKey()` is true, and `user.UserId()` is the key's id (`key_...`): don't look it up as a person. Rate limits and [idempotency keys](endpoints.md) count per key. So **rows owned by a person are not a key's**: `OwnedBy(user)` matches only what the key itself made. For an endpoint keys use, decide by tenant and role instead.
+- **It has a role there**, the lowest unless asked for more, and never more than its maker’s. `[Access("tenant:admin")]` applies to it as to a member.
+- **It is not a user.** `user.IsApiKey()` is true, and `user.UserId()` is the key’s id (`key_...`): don’t look it up as a person. Rate limits and [idempotency keys](endpoints.md) count per key. So **rows owned by a person are not a key’s**: `OwnedBy(user)` matches only what the key itself made. For an endpoint keys use, decide by tenant and role instead.
 - **Only its hash is stored.**
 
 ## Common errors
@@ -239,17 +349,21 @@ The caller sends the key as `Authorization: Bearer key_...`.
 |---|---|
 | `401` | The key is wrong, revoked or expired, or none was sent |
 | `403 api_key_not_allowed` | The endpoint has no `[ApiKey]` |
-| `403 api_key_scope` | The key lacks the endpoint's scope |
+| `403 api_key_scope` | The key lacks the endpoint’s scope |
 | `403 tenant_forbidden` | The tenant is suspended or deleted, or `X-Tenant` names another one. When managing keys: not a manager, or a role above yours |
 | `422 unknown_scope` | No endpoint names that scope |
 | `422 unknown_role` | Not one of the tenancy roles |
 | `422 api_key_limit` | 100 keys already |
 
-On an `[Access(Access.Anyone)]` endpoint (which can't have `[ApiKey]`), a request with a key is not refused: it runs as anonymous.
+On an `[Access(Access.Anyone)]` endpoint (which can’t have `[ApiKey]`), a request with a key is not refused: it runs as anonymous.
 
 ## Limits
 
-- Not here: personal access tokens, keys in apps without tenants, keys over MCP, a rate limit you set per key.
-- A key stores its role's name. If you remove a role from the app, requests with such a key fail with `500`. Revoke those keys first.
+These features aren’t available or have bounds.
+
+- Not available: personal access tokens, keys in apps without tenants, keys over MCP, and a rate limit you set per key.
+- A key without `expiresInDays` never expires.
+- A key isn’t a user. `OwnedBy(user)` matches only rows the key made, so decide by tenant and role.
+- A key stores its role’s name. If you remove a role from the app, requests with such a key fail with `500`. Revoke those keys first.
 
 Next: [tell their server what happened, with webhooks](webhooks.md).

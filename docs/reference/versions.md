@@ -1,14 +1,18 @@
 # Versions
 
-<!-- description: The .NET release Osfx supports and the version of every package and container it uses. -->
+<!-- description: The .NET release Osfx supports and the versions of its main packages and containers. -->
 
-Osfx needs the .NET 11 SDK. Below are the versions it is built on.
+Osfx needs the .NET 11 SDK. This page states the support policy and the versions of the main components Osfx is built on.
 
 ## Support policy
 
-Osfx is built and tested on .NET 11, the current release. When a new .NET release ships, Osfx moves to it once it passes the tests, and the [changelog](../changelog.md) says so. Osfx makes no promise about releases that don't exist yet.
+Osfx is built and tested on .NET 11, the current release. When a new .NET release ships, Osfx moves to it once it passes the tests, and the [changelog](../changelog.md) says so. Osfx makes no promise about releases that don’t exist yet.
 
-See Microsoft's [.NET support policy](https://dotnet.microsoft.com/platform/support/policy/dotnet-core) for how long each release is supported.
+See Microsoft’s [.NET support policy](https://dotnet.microsoft.com/platform/support/policy/dotnet-core) for how long each release is supported.
+
+## Component versions
+
+These are the versions Osfx pins:
 
 | Component | Version | Note |
 |---|---|---|
@@ -18,7 +22,7 @@ See Microsoft's [.NET support policy](https://dotnet.microsoft.com/platform/supp
 | FastIDs.TypeId | 1.2.1 (JSON 1.1.1) | Apache-2.0. Built for .NET 8; these two work on 11. Its EF package (1.0.0) does not, so `Osfx.Data` maps `TypeId` itself |
 | Kiota (tool 1.39.0, bundle 2.2.0) | | Only the generated-client test |
 | Aspire Valkey hosting and Redis client | 17.0.1 | |
-| StackExchange.Redis | 3.5.0 | Broadcasting's pub/sub |
+| StackExchange.Redis | 3.5.0 | Broadcasting’s pub/sub |
 | HybridCache | 11.0.1 | |
 | AWSSDK.S3 | 4.1.4 | Apache-2.0 |
 | SeaweedFS (container) | 4.56 | The S3 server for local development and tests |
@@ -34,7 +38,7 @@ See Microsoft's [.NET support policy](https://dotnet.microsoft.com/platform/supp
 | AGUI.Server | 1.0.1 | [In-app agents](../guide/agents-in-app.md) |
 | Qdrant.Client | 1.20.0 | [Search](../guide/search.md) |
 | OpenTelemetry | 1.21.0 | |
-| Roslyn | 5.12.0 | One version for analyzers, CLI, EF tools and Wolverine; no newer than the SDK's compiler |
+| Roslyn | 5.12.0 | One version for analyzers, CLI, EF tools and Wolverine; no newer than the SDK’s compiler |
 | System.CommandLine | 3.0.0 | Parses `osfx` commands |
 | Spectre.Console | 0.57.2 | Draws its menus and spinners |
 | Wolverine | 6.67.0 | MIT. No `net11.0` build; its `net10.0` build is used. 7.0 is a release candidate |

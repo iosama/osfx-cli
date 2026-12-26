@@ -2,15 +2,17 @@
 
 <!-- description: Short answers about what Osfx is, what it works with, what you can change later, licensing, data and production. -->
 
+Find short answers about what Osfx is, what it works with, what you can change later, licensing, data and production.
+
 ## What is Osfx?
 
-Osfx is a free, opinionated backend stack for .NET that gives AI coding agents one consistent way to build, check and run an API. It is a thin layer over .NET 11 and Aspire that makes common backend mistakes fail the build, with ready-made pieces such as sign-in and jobs, a CLI, and skills for coding agents.
+Osfx is a free, opinionated backend stack for .NET. It gives AI coding agents one consistent way to build, check and run an API. It’s a thin layer over .NET 11 and Aspire that makes common backend mistakes fail the build. It adds ready-made pieces such as sign-in and jobs, a CLI, and skills for coding agents.
 
 ## Is it a replacement for ASP.NET Core or Aspire?
 
 No. Endpoints become normal Minimal API mappings, data is plain EF Core, and Aspire runs the app. You can still map endpoints and configure options the usual way.
 
-## Isn't an endpoint class just a controller written differently?
+## Isn’t an endpoint class a controller written differently?
 
 The class itself is nothing special. It has a predictable shape, so the build can check it: who may call it, whose data it reads, and every outcome it can return. [How Osfx works](concepts.md) shows what is generated.
 
@@ -24,6 +26,8 @@ There is no command for that. `osfx new` creates apps, and `osfx add` adds batte
 
 ## What can I only choose when I create an app?
 
+Choose these when you run `osfx new`.
+
 | Choice | Option |
 |---|---|
 | Sign-in with your own accounts | On by default; `--without identity` leaves it out |
@@ -31,7 +35,7 @@ There is no command for that. `osfx new` creates apps, and `osfx add` adds batte
 | A React web app | `--frontend react` |
 | Organisation screens in that web app | `--with tenancy`, together with `--frontend react` |
 
-Most other things can be added later with [`osfx add`](reference/cli.md#osfx-add-battery).
+You can add the rest later with [`osfx add`](reference/cli.md#osfx-add-battery).
 
 ## Which database does it use?
 
@@ -39,13 +43,13 @@ Postgres under `aspire run`, SQLite under `dotnet run` and in tests. [How Osfx w
 
 ## I changed the model and now I get a 500
 
-The SQLite file is created once and never migrated. See [Change the model](use-cases/change-the-model.md).
+The SQLite file is created once and never migrated. See [change the model](guide/domain-and-data.md#change-the-model).
 
-## What if I want to read every user's rows?
+## What if I want to read every user’s rows?
 
 Put [`[AllOwners]`](guide/authorization.md#users-own-data) on `Handle`. The rule stops you doing it by accident, not on purpose.
 
-## Can a coding agent just skip a rule?
+## Can a coding agent skip a rule?
 
 It can write the code that skips one, but not quietly: `osfx check` lists every skipped rule each time. Review that list.
 
@@ -55,11 +59,11 @@ Any that supports Agent Skills, including Claude Code, Codex, GitHub Copilot and
 
 ## How do I upgrade?
 
-See [Upgrade](use-cases/upgrade.md).
+Update the tool with `osfx update self`, then run `osfx upgrade` in your app. See [upgrade an app](troubleshooting.md#upgrade-an-app).
 
 ## Is it ready for production?
 
-It's a preview, so the API can change between versions. The rules catch specific mistakes; they don't make an app secure by themselves. There is no deployment guide yet. Before you go live, read [before production](guide/authentication.md#before-production), [security](guide/security.md) and, if you send webhooks, [keep the keys](guide/webhooks.md#keep-the-keys).
+It’s a preview, so the API can change between versions. The rules catch specific mistakes; they don’t make an app secure by themselves. There is no deployment guide yet. Before you go live, read [before production](guide/authentication.md#before-production), [security](guide/security.md) and, if you send webhooks, [keep the keys](guide/webhooks.md#keep-the-keys).
 
 ## Which .NET version does it need?
 
@@ -71,7 +75,7 @@ See the [changelog](changelog.md).
 
 ## Is it free? Is it open source?
 
-It is free under Apache-2.0: the packages, the tool, the docs, the skills and the install scripts. The source of the packages isn't published, so it is free software with published docs, not open source in the usual sense. See [License](license.md).
+It is free under Apache-2.0: the packages, the tool, the docs, the skills and the install scripts. The source of the packages isn’t published, so it is free software with published docs, not open source in the usual sense. See [License](license.md).
 
 ## Is the install script safe?
 

@@ -41,7 +41,7 @@ cd Shop && git init && osfx check
 dotnet run --project src/Shop           # https://localhost:7080, no Docker
 ```
 
-Next: [Getting started](docs/getting-started.md), then [build your first feature](docs/use-cases/first-feature.md).
+Next: [Getting started](docs/getting-started.md), then [build a whole resource](docs/getting-started.md#build-a-whole-resource).
 
 **Your coding agent writes the code:** install the skills once, restart the agent, then paste the prompt.
 
@@ -55,16 +55,18 @@ Use the osfx-new skill to set up Osfx and create my first app.
 - If `osfx` isn't installed, install it as the skill says.
 - Ask me for the app name and which batteries I want (cache, files, mail, broadcasting, messaging, webhooks, jobs, tenancy, ai, search, mcp), then run `osfx new` with those options as arguments.
 - Run `osfx check` until it prints "osfx check: ok".
-- Then tell me how to run the app, and use the osfx skill for every change after that.
+- Then tell me how to run the app, and use the osfx-feature skill for every change after that.
 ```
 
-Next: [set up and check your agent's work](docs/guide/agents.md).
+Next: [set up and check your agent’s work](docs/guide/agents.md).
 
 ## Finish a job
 
-[First feature](docs/use-cases/first-feature.md) · [Change the model](docs/use-cases/change-the-model.md) · [Upload a file](docs/use-cases/upload-a-file.md) · [Customer API](docs/use-cases/customer-api.md) · [Webhooks for customers](docs/use-cases/webhooks-for-customers.md) · [Team app](docs/use-cases/team-app.md) · [Add a screen](docs/use-cases/add-a-screen.md) · [Agent access](docs/use-cases/agent-access.md) · [Upgrade](docs/use-cases/upgrade.md) · [All docs](docs/README.md)
+[Build a resource](docs/getting-started.md#build-a-whole-resource) · [Change the model](docs/guide/domain-and-data.md#change-the-model) · [Upload a file](docs/guide/files.md) · [Customer API](docs/guide/api-keys.md) · [Webhooks for customers](docs/guide/webhooks.md) · [Team app](docs/guide/tenancy.md) · [Add a screen](docs/guide/frontend.md#add-a-screen) · [Agent access](docs/guide/agents.md#let-an-agent-use-your-app) · [Upgrade](docs/troubleshooting.md#upgrade-an-app) · [All docs](docs/README.md)
 
 ## How it works
+
+Osfx gives each concern one convention.
 
 | Concept | What you get |
 |---|---|
@@ -88,7 +90,7 @@ Pick what you need: `osfx new --with cache,jobs`, or `osfx add mail` later.
 | **SaaS** | [Multi-tenancy](docs/guide/tenancy.md), [API keys](docs/guide/api-keys.md), [operator console](docs/guide/operator.md) |
 | **Dev** | [Aspire](docs/guide/aspire.md), [in-memory testing](docs/guide/testing.md), [React app](docs/guide/frontend.md) |
 
-## Agents are just another caller
+## Agents are another caller
 
 Mark an endpoint with `[Tool]`, and an AI agent can call it under the same sign-in, ownership and tenant rules as your user:
 

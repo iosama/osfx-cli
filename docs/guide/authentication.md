@@ -2,18 +2,20 @@
 
 <!-- description: Sign users in by cookie with accounts your app keeps, add email, two-factor, passkeys or other providers, and accept tokens from an identity provider. -->
 
-**Goal:** callers sign in, and your endpoints know who they are.
+Sign users in by cookie with accounts your app keeps, or accept tokens from an identity provider, a separate service that signs users in. Either way, your endpoints know who’s calling.
+
+Pick a method by who’s calling:
 
 | Caller | Signs in with | Do this |
 |---|---|---|
 | Your web front end | A cookie | [Your own users](#your-own-users) |
 | Mobile apps, services, third parties | A bearer token | [Tokens from an identity provider](#tokens-from-an-identity-provider) |
 
-Both work together. In an app with [tenancy](tenancy.md), a tenant's own servers and scripts can use [API keys](api-keys.md) instead, with no identity provider.
+Both work together. In an app with [tenancy](tenancy.md), a tenant’s own servers and scripts can use [API keys](api-keys.md) instead, with no identity provider.
 
 ## Your own users
 
-**You need:** an app from `osfx new Shop` (see [Getting started](../getting-started.md)). It has sign-in already. `osfx new --without identity` leaves it out (see [batteries](modules.md)).
+Your app keeps the accounts and signs users in with a cookie. **You need:** an app from `osfx new Shop` (see [Getting started](../getting-started.md)). It has sign-in already, unless you passed `--without identity` (see [batteries](modules.md)).
 
 1. Run the app.
 
@@ -21,7 +23,7 @@ Both work together. In an app with [tenancy](tenancy.md), a tenant's own servers
    dotnet run --project src/Shop      # https://localhost:7080
    ```
 
-2. Register. This also signs you in. `-c` and `-b` keep the cookie, as a browser would.
+2. Register, which also signs you in. `-c` and `-b` keep the cookie, as a browser would.
 
    ```bash
    curl -c jar -H 'Content-Type: application/json' https://localhost:7080/auth/register \
@@ -42,7 +44,7 @@ Both work together. In an app with [tenancy](tenancy.md), a tenant's own servers
 
 ### Check it with a test
 
-`tests/Shop.Tests/Features/Auth/SignInTests.cs` (an app without tenancy):
+This test registers, logs in and calls a protected endpoint. Save it as `tests/Shop.Tests/Features/Auth/SignInTests.cs` (for an app without tenancy):
 
 ```csharp
 using System.Net;
@@ -67,6 +69,8 @@ public class SignInTests(TestApp app) : IClassFixture<TestApp>
 }
 ```
 
+Run it with the check:
+
 ```bash
 osfx check
 ```
@@ -75,22 +79,27 @@ In other tests, skip passwords with [`ClientAs`](authorization.md#test-it).
 
 ### Common errors
 
+These are the sign-in errors and their causes:
+
 | You see | Cause |
 |---|---|
 | `401` `invalid_credentials` | Wrong email or password, or the account is locked. The answer is the same on purpose |
 | `401` `two_factor_required` | Send `twoFactorCode` or `recoveryCode` with the password |
-| `401` `email_not_confirmed` | The user has not opened the confirmation link |
+| `401` `email_not_confirmed` | The user hasn’t opened the confirmation link |
 | `400` `invalid`, `errors.password` or `errors.email` | Password shorter than 12 characters, or the email is taken |
-| `401` `unauthenticated` on `/auth/forgot-password` | The route does not exist because password reset is off (an unmapped route answers like a protected one). A new app has no mail yet: see [password reset](#password-reset-and-mail) |
-| The app won't start: "...need mail: register an IEmailSender..." | Outside Development and Testing, reset, confirmation and change email need a sender |
+| `401` `unauthenticated` on `/auth/forgot-password` | The route doesn’t exist because password reset is off (an unmapped route answers like a protected one). A new app has no mail yet: see [password reset](#password-reset-and-mail) |
+| The app won’t start: “…need mail: register an IEmailSender…” | Outside Development and Testing, reset, confirmation and change email need a sender |
 
 ### Add it by hand
+
+To add sign-in to an app that doesn’t have it, wire `Osfx.Identity` yourself:
 
 1. Reference the `Osfx.Identity` package.
 2. Add your user in `src/Shop/Data/AppUser.cs` and your context in `src/Shop/Data/AppDb.cs`. If you override `OnModelCreating`, call `base.OnModelCreating`.
 
    ```csharp
    public sealed class AppUser : OsfxUser;   // IdentityUser with a UUIDv7 id
+   // OsfxIdentityDbContext sits on OsfxDbContext (Identity tables without IdentityDbContext).
    public sealed class AppDb(DbContextOptions<AppDb> options) : OsfxIdentityDbContext<AppUser>(options);
    ```
 
@@ -112,7 +121,7 @@ In other tests, skip passwords with [`ClientAs`](authorization.md#test-it).
 
 ### What you get
 
-All endpoints are under `/auth`; [the reference](../reference/identity-api.md) lists them.
+All endpoints are under `/auth`; the [identity endpoints reference](../reference/identity-api.md) lists them.
 
 | You get | When |
 |---|---|
@@ -125,19 +134,21 @@ All endpoints are under `/auth`; [the reference](../reference/identity-api.md) l
 | [Passkeys](#passkeys) | `Osfx:Identity:PasskeyDomain` is set |
 | [Sign in with another provider](#sign-in-with-another-provider) | `Osfx:Identity:Providers` lists one |
 
-Built on ASP.NET Core Identity, with these choices:
+Osfx builds on ASP.NET Core Identity, with these choices:
 
 | | |
 |---|---|
 | Passwords | At least 12 characters, at most 128; no composition rules |
-| Lockout | After repeated failures (Identity's default: 5, for 5 minutes) |
+| Lockout | After repeated failures (Identity’s default: 5, for 5 minutes) |
 | Failed login | Always the same answer, whether the account is missing, locked or the password wrong |
 | Other sessions | End within a minute of a password change or reset |
 | Cookie | `HttpOnly`, `SameSite=Lax`; writes are protected from [cross-site requests](security.md#cross-site-requests) |
 
-Osfx never turns a username and password into a token. Microsoft [advises against it](https://learn.microsoft.com/aspnet/core/security/authentication/configure-jwt-bearer-authentication); that is the identity provider's job.
+Osfx never turns a username and password into a token. Issuing tokens is the identity provider’s job, and Microsoft [advises against password-based token endpoints](https://learn.microsoft.com/aspnet/core/security/authentication/configure-jwt-bearer-authentication).
 
 ### Change the rules
+
+Pass a callback to `AddOsfxIdentity` to change the defaults:
 
 ```csharp
 builder.AddOsfxIdentity<AppUser, AppDb>(identity =>
@@ -149,19 +160,20 @@ builder.AddOsfxIdentity<AppUser, AppDb>(identity =>
 
 ### Password reset and mail
 
-`forgot-password` hands a code to your `IEmailSender<AppUser>`. Your front end sends it back to `reset-password` with the new password.
+Password reset needs a way to send mail. `forgot-password` passes a code to your `IEmailSender<AppUser>`, and your front end sends it back to `reset-password` with the new password.
 
-To turn it on in a new app:
+To turn it on in a new app, add the mail battery:
 
 ```bash
 osfx add mail
 ```
 
-This adds the [mail battery](mail.md) and removes `identity.PasswordReset = false` from `Program.cs`.
+This adds the [mail battery](mail.md) and removes `identity.PasswordReset = false` from `Program.cs`. Whether a sender is required depends on the environment:
 
-- In Development and Testing without a sender, the code is written to the log, so you can try it without mail.
-- Elsewhere the app **won't start** until you register a sender, or set `identity.PasswordReset = false`.
-- A separate notification service: register your own `IEmailSender<AppUser>`. You don't need `Osfx.Mail` for it.
+- In Development and Testing without a sender, Osfx writes the code to the log, so you can try it without mail.
+- Elsewhere the app **won’t start** until you register a sender, or set `identity.PasswordReset = false`.
+
+If you have a separate notification service, register your own `IEmailSender<AppUser>`. You don’t need `Osfx.Mail` for it:
 
 ```csharp
 using Microsoft.AspNetCore.Identity;
@@ -179,44 +191,50 @@ public sealed class Mail(IMyMailClient client) : IEmailSender<AppUser>   // IMyM
 }
 ```
 
+Then register the sender:
+
 ```csharp
 builder.Services.AddSingleton<IEmailSender<AppUser>, Mail>();
 ```
 
-Queue the mail inside your sender rather than sending it while the request waits; otherwise response time can hint at which emails have accounts.
+Queue the mail inside your sender rather than sending it while the request waits. Otherwise response time can hint at which emails have accounts.
 
 ### Email confirmation
 
-1. Set your page's address, in `src/Shop/appsettings.json`:
+Email confirmation makes users prove their address before they sign in.
+
+1. Set your page’s address, in `src/Shop/appsettings.json`:
 
    ```json
    { "Osfx": { "Identity": { "ConfirmEmailUrl": "https://app.example.com/confirm-email" } } }
    ```
 
-2. Make that page. The link adds `?email=...&code=...`; the page posts both to `/auth/confirm-email`. The [React app](frontend.md) has no page for it: add one.
+2. Make that page. The link adds `?email=...&code=...`; the page posts both to `/auth/confirm-email`. The [React app](frontend.md) has no page for it, so add one.
 
-Registering now sends the link instead of signing in, and nobody signs in before confirming. `/auth/resend-confirmation` sends another. Login answers `email_not_confirmed` only to someone who gave the right password. Resetting a password also confirms the address.
+Registering now sends the link instead of signing in, and nobody signs in before confirming. `/auth/resend-confirmation` sends another link. Login answers `email_not_confirmed` only to someone who gave the right password. Resetting a password also confirms the address.
 
-Turning this on for an app with users locks out those who never confirmed, until they do.
+**Turning this on for an app with users locks out those who never confirmed, until they do.**
 
 ### Change email
 
-1. Set your page's address:
+Users can move their account to a new address after they confirm it.
+
+1. Set your page’s address:
 
    ```json
    { "Osfx": { "Identity": { "ChangeEmailUrl": "https://app.example.com/new-email" } } }
    ```
 
 2. A signed-in user posts `newEmail` and their `password` to `/auth/change-email`.
-3. A link goes to the **new** address: your page with `?newEmail=...&code=...`. The page posts both to `/auth/confirm-email-change` while the user is signed in. The React app has no page for it.
+3. Osfx sends a link to the **new** address: your page with `?newEmail=...&code=...`. The page posts both to `/auth/confirm-email-change` while the user is signed in. The React app has no page for it.
 
-Until step 3 nothing changes; afterwards the old address stops signing in. The answer to step 2 is `202` whether or not the new address is free, so it can't be used to find accounts. Needs mail, like password reset.
+Until step 3 nothing changes; afterwards the old address stops signing in. The answer to step 2 is `202` whether or not the new address is free, so nobody can use it to find accounts. Like password reset, this needs mail.
 
 ### Delete account
 
 `POST /auth/delete-account` with the `password` deletes the user and signs them out. An account that signs in with a provider only needs no password. The address can register again. Wrong passwords count toward lockout.
 
-What the user owns is yours to remove. Write an `IAccountDeletionHandler` for each kind of data:
+Removing what the user owns is your job. Write an `IAccountDeletionHandler` for each kind of data:
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
@@ -239,15 +257,17 @@ Register it in `Program.cs`, with `using Shop.Features.Notes;`:
 builder.Services.AddSingleton<IAccountDeletionHandler, DeleteNotesOnAccountDeletion>();
 ```
 
+Write your handler with these rules in mind:
+
 - `CheckAsync` returns a reason to refuse (`409 account_not_deletable`), or `null`. It changes nothing.
-- `DeleteAsync` removes the data before the user goes. It must be repeatable, because if a later step fails the user tries again.
+- `DeleteAsync` removes the data before Osfx deletes the user. It must be repeatable, because the user tries again if a later step fails.
 - `IgnoreQueryFilters()` also reaches soft-deleted rows.
 
-With [tenancy](tenancy.md#when-a-user-deletes-their-account) on, memberships are handled for you.
+With [tenancy](tenancy.md#when-a-user-deletes-their-account) on, Osfx handles memberships for you.
 
 ### Two-factor
 
-A signed-in user turns it on themselves:
+A signed-in user turns on two-factor sign-in with an authenticator app:
 
 1. `POST /auth/two-factor/setup` returns `authenticatorUri`. Show it as a QR code.
 2. `POST /auth/two-factor/enable` with the `code` from the authenticator returns ten `recoveryCodes`. Show them once.
@@ -258,9 +278,11 @@ From then on, login answers `401 two_factor_required` until you send it again wi
 { "email": "ana@example.com", "password": "...", "twoFactorCode": "123456" }
 ```
 
-Wrong codes lock the account like wrong passwords do. A password reset doesn't turn two-factor off. Signing in with a passkey or another provider doesn't ask for the code.
+Wrong codes lock the account like wrong passwords do. A password reset doesn’t turn two-factor off. Signing in with a passkey or another provider doesn’t ask for the code.
 
 ### Passkeys
+
+Passkeys let users sign in with their device instead of a password.
 
 1. Set the domain your front end and API share (`localhost` in development):
 
@@ -268,9 +290,9 @@ Wrong codes lock the account like wrong passwords do. A password reset doesn't t
    { "Osfx": { "Identity": { "PasskeyDomain": "example.com" } } }
    ```
 
-   It is required rather than guessed from the request, which a caller controls. A browser origin is accepted if it is on that domain **and** is the API itself or listed in `Osfx:Cors:Origins`.
+   You must set it because Osfx won’t guess it from the request, which a caller controls. Osfx accepts a browser origin on that domain **only** if it’s the API itself or listed in `Osfx:Cors:Origins`.
 
-2. In the browser:
+2. In the browser, add a passkey or sign in with one:
 
    ```js
    const post = (url, body) => fetch(url, { method: "POST", credentials: "include",
@@ -287,11 +309,11 @@ Wrong codes lock the account like wrong passwords do. A password reset doesn't t
    await post("/auth/passkeys/login", { credential: used.toJSON() });
    ```
 
-The device must verify its holder (fingerprint, face or PIN). Changing the password doesn't remove passkeys; offer users the list (`GET /auth/passkeys`) so they can.
+The device must verify its holder (fingerprint, face or PIN). Changing the password doesn’t remove passkeys, so show users their list (`GET /auth/passkeys`) to review.
 
 ### Sign in with another provider
 
-Any OpenID Connect provider, by configuration.
+You can add any OpenID Connect provider by configuration.
 
 1. Add it. Keep the secret out of the repository (user secrets, environment variables):
 
@@ -302,31 +324,33 @@ Any OpenID Connect provider, by configuration.
    ```
 
 2. At the provider, register the redirect URI `https://<your API>/auth/signin/google` (the last part is the name you chose).
-3. Your front end then **navigates** to:
+3. From your front end, **navigate** to:
 
    ```
    /auth/external/google?returnUrl=https://app.example.com/welcome
    ```
 
-The browser comes back to `returnUrl` signed in, or with `?error=<code>` ([codes](../reference/error-codes.md#after-signing-in-with-a-provider)). `returnUrl` must be a path or an origin in `Osfx:Cors:Origins`.
+The browser comes back to `returnUrl` signed in, or with `?error=<code>` (see the [provider sign-in error codes](../reference/error-codes.md#after-signing-in-with-a-provider)). `returnUrl` must be a path or an origin in `Osfx:Cors:Origins`.
 
 Who gets which account:
 
 - Someone who used this provider before: their account.
-- Someone new with a **verified** email: a new account. A provider that doesn't send `email_verified` is refused here (Microsoft Entra ID is one).
-- An email that already has an account: refused (`account_exists`). Matching by email alone would let one party take another's account. The owner signs in, then visits the same address with `&link=true`.
+- Someone new with a **verified** email: a new account. Osfx refuses a provider that doesn’t send `email_verified` here (Microsoft Entra ID is one).
+- An email that already has an account: refused (`account_exists`). Matching by email alone would let one party take another’s account. The owner signs in, then visits the same address with `&link=true`.
 
-`GET /auth/external` lists the providers; `DELETE /auth/external/{provider}` unlinks one. Users created this way have no password until they use "forgot password".
+`GET /auth/external` lists the providers, and `DELETE /auth/external/{provider}` unlinks one. Users created this way have no password until they use “forgot password”.
 
-For a provider without OpenID Connect (GitHub), register the ASP.NET Core handler yourself with `SignInScheme = IdentityConstants.ExternalScheme`, make it supply `email` and `email_verified` claims, and call `identity.AddExternalProvider("github")`.
+For a provider without OpenID Connect (GitHub), register the ASP.NET Core handler yourself with `SignInScheme = IdentityConstants.ExternalScheme`. Make it supply `email` and `email_verified` claims, and call `identity.AddExternalProvider("github")`.
 
-Behind a reverse proxy, configure forwarded headers, or the redirect URI will have the wrong host. Osfx's tests run this flow against Keycloak; other providers are untried.
+Behind a reverse proxy, configure forwarded headers, or the redirect URI will have the wrong host. Osfx’s tests run this flow against Keycloak; other providers are untested.
 
 ### Do something when a user registers
 
-`OnRegistering` runs before the save and `OnRegistered` after, for provider sign-ups too. With [messaging](messaging.md), publish in the first and flush in the second; the user and the message are then saved together or not at all.
+Use the registration hooks to run your own code: `OnRegistering` runs before the save and `OnRegistered` after. Both run for provider sign-ups too.
 
-In `Program.cs`, with `using Wolverine.EntityFrameworkCore;`, where `UserRegistered` is your own message:
+With [messaging](messaging.md), publish in the first and flush in the second. The user and the message then save together or not at all.
+
+Add this to `Program.cs`, with `using Wolverine.EntityFrameworkCore;`, where `UserRegistered` is your own message:
 
 ```csharp
 builder.AddOsfxIdentity<AppUser, AppDb>(identity =>
@@ -340,11 +364,11 @@ builder.AddOsfxIdentity<AppUser, AppDb>(identity =>
 
 ### More user fields
 
-Add properties to `AppUser` and a migration. The register endpoint takes only email and password; collect the rest in your own endpoint afterwards. Never return `AppUser` from an endpoint (`OSFX004`).
+To store more about a user, add properties to `AppUser` and a migration. The register endpoint takes only email and password, so collect the rest in your own endpoint afterwards. Never return `AppUser` from an endpoint (`OSFX004`).
 
 ## Tokens from an identity provider
 
-**You need:** a provider (Keycloak, Entra ID, Auth0...) and the audience it puts in tokens for your API.
+Your API can accept bearer tokens that an identity provider issues. **You need:** a provider (Keycloak, Entra ID, Auth0…) and the audience it puts in tokens for your API.
 
 1. Configure, in `src/Shop/appsettings.json`:
 
@@ -352,14 +376,14 @@ Add properties to `AppUser` and a migration. The register endpoint takes only em
    { "Osfx": { "Auth": { "Authority": "https://id.example.com/realms/shop", "Audience": "shop-api" } } }
    ```
 
-   `Audience` is required, or a token meant for another API would be accepted.
+   `Audience` is required, or your API would accept a token meant for another API.
 
-2. To use the provider's roles, say where they are:
+2. To use the provider’s roles, say where they are:
 
    | Provider | `Osfx:Auth:RoleClaim` |
    |---|---|
    | Keycloak (realm roles) | `realm_access.roles` |
-   | Others | The claim's name, such as `roles` or `groups` |
+   | Others | The claim’s name, such as `roles` or `groups` |
 
 3. Check it: call a signed-in endpoint with a token.
 
@@ -367,17 +391,19 @@ Add properties to `AppUser` and a migration. The register endpoint takes only em
    curl -H "Authorization: Bearer $TOKEN" https://localhost:7080/notes
    ```
 
-A request with `Authorization: Bearer` is checked as a token; anything else as a cookie. For tokens only, use `AddOsfx(osfx => osfx.CookieAuth = false)` and leave out identity.
+Osfx checks a request with `Authorization: Bearer` as a token, and anything else as a cookie. For tokens only, use `AddOsfx(osfx => osfx.CookieAuth = false)` and leave out identity.
+
+If tokens don’t work, check these causes:
 
 | You see | Cause |
 |---|---|
-| The app won't start: "`Osfx:Auth:Authority` is set, so `Osfx:Auth:Audience` must be set too." | Add the audience |
+| The app won’t start: “`Osfx:Auth:Authority` is set, so `Osfx:Auth:Audience` must be set too.” | Add the audience |
 | `401` with a token | Wrong issuer or audience, or the token expired |
-| `403` with the right role | `RoleClaim` doesn't point at the roles |
+| `403` with the right role | `RoleClaim` doesn’t point at the roles |
 
 ### Keycloak with Aspire
 
-Add `Aspire.Hosting.Keycloak` to the AppHost. Put this **above `AddEFMigrations`** ([why](aspire.md#order-around-migrations)):
+To run Keycloak locally, add `Aspire.Hosting.Keycloak` to the AppHost. Put this **above `AddEFMigrations`** (see [ordering around migrations](aspire.md#order-around-migrations)):
 
 ```csharp
 var keycloak = builder.AddKeycloak("keycloak").WithRealmImport("./realms");
@@ -394,7 +420,7 @@ api.WaitFor(keycloak)
 
 ## Who is calling
 
-Take `ClaimsPrincipal user` in `Handle`. A complete endpoint:
+To read the caller, take `ClaimsPrincipal user` in `Handle`. This complete endpoint returns the caller’s ID:
 
 ```csharp
 using System.Security.Claims;
@@ -410,14 +436,16 @@ public static class ShowMyId
 }
 ```
 
-`UserId()` works for cookies and tokens alike. Store it as text, without a foreign key to your users table: a token's user may exist only at the provider.
+`UserId()` works for cookies and tokens alike. Store it as text, without a foreign key to your users table: a token’s user may exist only at the provider.
 
 ## Before production
 
+Check these points before you go live:
+
 - **Several instances** must share ASP.NET Core [data protection keys](https://learn.microsoft.com/aspnet/core/security/data-protection/configuration/overview), or a cookie from one is rejected by another.
-- **Passkeys:** set the real domain; `localhost` is only for development.
-- **Mail:** register a sender, or turn password reset off.
-- **Not included:** two-factor by SMS or mail.
+- **Passkeys**: set the real domain; `localhost` is only for development.
+- **Mail**: register a sender, or turn password reset off.
+- **Not included**: two-factor by SMS or mail.
 - Registration says when an email is already taken. If that matters, turn registration off and invite users.
 
 Next: [Authorization](authorization.md).

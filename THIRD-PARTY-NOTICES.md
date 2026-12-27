@@ -65,11 +65,11 @@ Osfx depends on the packages below. Each is used under its own license; the vers
 | Spectre.Console.Testing | 0.57.2 | MIT |
 | StackExchange.Redis | 3.6.0 | MIT |
 | System.CommandLine | 3.0.1 | MIT |
-| WolverineFx | 6.68.4 | MIT |
-| WolverineFx.EntityFrameworkCore | 6.68.4 | MIT |
-| WolverineFx.Postgresql | 6.68.4 | MIT |
-| WolverineFx.RuntimeCompilation | 6.68.4 | MIT |
-| WolverineFx.Sqlite | 6.68.4 | MIT |
+| WolverineFx | 7.4.3 | MIT |
+| WolverineFx.EntityFrameworkCore | 7.4.3 | MIT |
+| WolverineFx.Postgresql | 7.4.3 | MIT |
+| WolverineFx.RuntimeCompilation | 7.4.3 | MIT |
+| WolverineFx.Sqlite | 7.4.3 | MIT |
 | xunit.runner.visualstudio | 4.0.2 | Apache-2.0 |
 | xunit.v3.mtp-off | 4.0.4 | Apache-2.0 |
 

@@ -41,7 +41,7 @@ These are the versions Osfx pins:
 | Roslyn | 5.12.0 | One version for analyzers, CLI, EF tools and Wolverine; no newer than the SDK’s compiler |
 | System.CommandLine | 3.0.1 | Parses `osfx` commands |
 | Spectre.Console | 0.57.2 | Draws its menus and spinners |
-| Wolverine | 6.68.4 | MIT. No `net11.0` build; its `net10.0` build is used. 7.0 is a release candidate |
+| Wolverine | 7.4.3 | MIT. Ships a `net11.0` build |
 | xUnit | 4.0.4 (`xunit.v3.mtp-off`) | The build that runs under `dotnet test` as before. Moving to Microsoft Testing Platform would change `--filter` syntax |
 
 Last checked against NuGet: 2026-12-27.

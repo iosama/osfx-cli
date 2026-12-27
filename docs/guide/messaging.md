@@ -250,9 +250,8 @@ The app refuses to start without that mapping.
 Check these points before you deploy:
 
 - Wolverine creates and updates its own tables at startup, outside EF migrations. The database user needs that right.
-- Wolverine compiles handler code at runtime on first use. Osfx doesn’t set up pre-generating it.
+- Wolverine compiles handler code at startup. Osfx doesn’t set up pre-generating it.
 - Queues are local to the app (no broker). Several instances share them through the database.
-- Wolverine publishes no `net11.0` build; Osfx runs its `net10.0` build.
 
 ## Next
 

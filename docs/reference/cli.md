@@ -420,7 +420,7 @@ Once `client/` is installed, every `dotnet build` of the API keeps it current. Y
 
 ## `osfx map`
 
-`osfx map` prints a compact index of the project. Run it before exploring a codebase. The index covers:
+`osfx map` prints a compact index of the project. Run it before exploring a codebase. `--project` names that app: a single-project app is mapped as itself, and a modular monolith maps its own modules. A nested folder such as `src/Shop.Core/Features` maps the enclosing app. Unrelated module projects elsewhere in the same repo are ignored. The index covers:
 
 - Endpoints: method, route, class, access and file
 - Models from `DbSet`s, with their fields

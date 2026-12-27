@@ -17,31 +17,31 @@ These are the versions Osfx pins:
 | Component | Version | Note |
 |---|---|---|
 | .NET / C# | 11 / 15 | The current release, and what Osfx is built and tested on |
-| Aspire | 17.0.1 | |
+| Aspire | 17.0.2 | |
 | Aspire EF Core and Keycloak hosting | 17.0.1-preview.1.26602.2 | Previews only; change `AspireEfPreviewVersion` when stable ships |
-| FastIDs.TypeId | 1.2.1 (JSON 1.1.1) | Apache-2.0. Built for .NET 8; these two work on 11. Its EF package (1.0.0) does not, so `Osfx.Data` maps `TypeId` itself |
-| Kiota (tool 1.39.0, bundle 2.2.0) | | Only the generated-client test |
-| Aspire Valkey hosting and Redis client | 17.0.1 | |
-| StackExchange.Redis | 3.5.0 | Broadcasting’s pub/sub |
-| HybridCache | 11.0.1 | |
-| AWSSDK.S3 | 4.1.4 | Apache-2.0 |
+| FastIDs.TypeId | 1.3.1 (JSON 1.1.1) | Apache-2.0. Built for .NET 8; these two work on 11. Its EF package (1.0.0) does not, so `Osfx.Data` maps `TypeId` itself |
+| Kiota (tool 1.40.0, bundle 2.2.0) | | Only the generated-client test |
+| Aspire Valkey hosting and Redis client | 17.0.2 | |
+| StackExchange.Redis | 3.6.0 | Broadcasting’s pub/sub |
+| HybridCache | 11.1.0 | |
+| AWSSDK.S3 | 4.1.100.2 | Apache-2.0 |
 | SeaweedFS (container) | 4.56 | The S3 server for local development and tests |
-| MailKit | 5.0.0 | MIT |
+| MailKit | 5.2.0 | MIT |
 | Mailpit (container) | v1.34.1 | The mail server for local development and tests |
 | Cronos | 0.13.0 | MIT |
 | Bogus | 35.6.5 | Factories (MIT). Added to an app by `osfx make:factory` |
-| Scalar.Aspire | 1.4.3 | The API reference in the AppHost |
+| Scalar.Aspire | 1.7.0 | The API reference in the AppHost |
 | ASP.NET Core, Identity | 11.0.1 | |
 | EF Core | 11.0.1 | |
 | Npgsql EF Core provider | 11.0.0 | Npgsql pinned to the EF Core major |
-| ModelContextProtocol.AspNetCore | 2.4.1 | [MCP](../guide/tools.md) |
+| ModelContextProtocol.AspNetCore | 2.5.0 | [MCP](../guide/tools.md) |
 | AGUI.Server | 1.0.1 | [In-app agents](../guide/agents-in-app.md) |
-| Qdrant.Client | 1.20.0 | [Search](../guide/search.md) |
-| OpenTelemetry | 1.21.0 | |
+| Qdrant.Client | 1.21.0 | [Search](../guide/search.md) |
+| OpenTelemetry | 1.22.0 | |
 | Roslyn | 5.12.0 | One version for analyzers, CLI, EF tools and Wolverine; no newer than the SDK’s compiler |
-| System.CommandLine | 3.0.0 | Parses `osfx` commands |
+| System.CommandLine | 3.0.1 | Parses `osfx` commands |
 | Spectre.Console | 0.57.2 | Draws its menus and spinners |
-| Wolverine | 6.67.0 | MIT. No `net11.0` build; its `net10.0` build is used. 7.0 is a release candidate |
+| Wolverine | 6.68.4 | MIT. No `net11.0` build; its `net10.0` build is used. 7.0 is a release candidate |
 | xUnit | 4.0.4 (`xunit.v3.mtp-off`) | The build that runs under `dotnet test` as before. Moving to Microsoft Testing Platform would change `--filter` syntax |
 
-Last checked against NuGet: 2026-12-06.
+Last checked against NuGet: 2026-12-27.

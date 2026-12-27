@@ -93,11 +93,11 @@ We couldn’t reproduce it on Aspire 17.0.1 with `Aspire.Hosting.EntityFramework
 A file-based AppHost holds the same code, with packages declared at the top of `apphost.cs` instead of in a project:
 
 ```csharp
-#:package Aspire.Hosting.AppHost@17.0.1
-#:package Aspire.Hosting.Dotnet@17.0.1
-#:package Aspire.Hosting.PostgreSQL@17.0.1
+#:package Aspire.Hosting.AppHost@17.0.2
+#:package Aspire.Hosting.Dotnet@17.0.2
+#:package Aspire.Hosting.PostgreSQL@17.0.2
 #:package Aspire.Hosting.EntityFrameworkCore@17.0.1-preview.1.26602.2
-#:package Scalar.Aspire@1.4.3
+#:package Scalar.Aspire@1.7.0
 
 var builder = DistributedApplication.CreateBuilder(args);
 // ... as above

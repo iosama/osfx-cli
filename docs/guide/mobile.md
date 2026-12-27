@@ -36,7 +36,7 @@ The mobile app imports `client/` as the web app does. These steps set up Expo, w
    ```json
    "allowImportingTsExtensions": true,
    "noEmit": true,
-   "paths": { "client/*": ["../client/*"] }
+   "paths": { "client": ["../client"], "client/*": ["../client/*"] }
    ```
 
 2. Let Metro read the folder, in `mobile/metro.config.js`:
@@ -46,14 +46,16 @@ The mobile app imports `client/` as the web app does. These steps set up Expo, w
    const path = require("node:path");
 
    const config = getDefaultConfig(__dirname);
-   config.watchFolders = [path.resolve(__dirname, "../client")];
+   const clientRoot = path.resolve(__dirname, "../client");
+   config.watchFolders = [clientRoot];
+   config.resolver.extraNodeModules = { ...config.resolver.extraNodeModules, client: clientRoot };
    module.exports = config;
    ```
 
 3. Set the address before the first call. The client’s own `/api` only works in a browser:
 
    ```ts
-   import { setTenant } from "client/client";
+   import { setTenant } from "client";
    import { client } from "client/gen/client.gen";
 
    client.setConfig({ baseUrl: process.env.EXPO_PUBLIC_API_URL });

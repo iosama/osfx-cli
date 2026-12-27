@@ -167,8 +167,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { createProject, deleteProject, renameProject, type ListProjectsResponse } from "client/gen";
 import { listProjectsOptions, listProjectsQueryKey } from "client/gen/@tanstack/react-query.gen";
-import type { ProblemFor } from "client/error-codes";
-import { forTenant } from "client/client";
+import { forTenant, type ProblemFor } from "client";
 import { ConfirmButton } from "@/components/confirm-button";
 import { DataTable } from "@/components/data-table";
 import { FormError, FormField } from "@/components/form";
@@ -523,13 +522,13 @@ Under `aspire run` the gateway’s address is the one to open. Its port comes fr
 
 ## The typed client
 
-`client/openapi.json` is the API’s own OpenAPI document. [Hey API](https://heyapi.dev) turns it into `client/gen`: types, one SDK function per operation (`authLogin`, `authMe`, …), a fetch client and TanStack Query options. `client/scripts/generate.mjs` then writes the runtime (`runtime.ts`, `client.ts`) and `error-codes.ts` from the document’s `x-osfx-*` extensions: cookie credentials, the tenant header name, and the typed error codes below. The output folder is `client/` unless `osfx.json` sets `"client": { "outDir": "..." }`.
+`client/openapi.json` is the API’s own OpenAPI document. [Hey API](https://heyapi.dev) turns it into `client/gen`: types, one SDK function per operation (`authLogin`, `authMe`, …), a fetch client and TanStack Query options. `client/scripts/generate.mjs` then writes the runtime (`runtime.ts`, `client.ts`), `error-codes.ts` and `index.ts` from the document’s `x-osfx-*` extensions: cookie credentials, the tenant header name, and the typed error codes below. The output folder is `client/` unless `osfx.json` sets `"client": { "outDir": "..." }`.
 
 ```ts
 const { data, error, response } = await authLogin({ body: { email, password } });
 ```
 
-`/api`, cookie credentials (`include`) and the tenant header are set once, in `client/runtime.ts` and `client/client.ts`. Pages import them as `client/...`.
+`/api`, cookie credentials (`include`) and the tenant header are set once, in `client/runtime.ts` and `client/client.ts`. Pages import runtime helpers, `call` and error codes from `client`, and SDK functions from `client/gen`.
 
 After you change an endpoint, build (`dotnet build`, `osfx check` or `aspire run`): the build writes `openapi.json` and, when it changed, regenerates the client. Commit both with the change. On a new clone, run `osfx client` once to install the client’s packages; until then the build writes the document and says the client wasn’t regenerated.
 

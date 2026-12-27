@@ -27,7 +27,7 @@ Add a Next.js app beside the API and point it at `client/`:
 
    ```json
    "allowImportingTsExtensions": true,
-   "paths": { "@/*": ["./*"], "client/*": ["../client/*"] }
+   "paths": { "@/*": ["./*"], "client": ["../client"], "client/*": ["../client/*"] }
    ```
 
 3. In `next/next.config.ts`, add these two settings and keep the ones already there:
@@ -74,6 +74,9 @@ Pass this client to any generated function, with the tenant from the route. Read
 
 ```tsx
 // next/app/t/[tenant]/notes/page.tsx
+import { describe, forTenant, isProblem } from "client";
+import { listNotes } from "client/gen";
+
 type Props = { params: Promise<{ tenant: string }> };
 
 export default function Page({ params }: Props) {
@@ -97,11 +100,11 @@ Never call `setTenant` in code that runs on the server: it’s one variable for 
 
 ## Client components
 
-In the browser, use the generated functions as they are. They call `/api`, and the rewrite keeps the cookie on one origin. Importing `client/client` sets up the error objects.
+In the browser, use the generated functions as they are. They call `/api`, and the rewrite keeps the cookie on one origin. Importing `client` sets up the error objects.
 
 ```tsx
 "use client";
-import { describe, fieldErrors, forTenant } from "client/client";
+import { describe, fieldErrors, forTenant } from "client";
 import { createNote } from "client/gen";
 
 const { error } = await createNote({ headers: forTenant(tenant), body: { title } });

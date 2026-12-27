@@ -26,7 +26,7 @@ Add a Vue app beside the API and point it at `client/`:
 2. In `vue/tsconfig.app.json`, add the `client` alias under `compilerOptions`:
 
    ```json
-   "paths": { "@/*": ["./src/*"], "client/*": ["../client/*"] }
+   "paths": { "@/*": ["./src/*"], "client": ["../client"], "client/*": ["../client/*"] }
    ```
 
    The generated code imports with `.ts` extensions, so TypeScript needs `allowImportingTsExtensions`. `@vue/tsconfig` already sets it.
@@ -61,8 +61,7 @@ To run it under `aspire run` instead, point the AppHost’s `AddViteApp("web", "
 The client calls `/api` with `credentials: "include"`, so the API’s sign-in cookie comes and goes by itself. There’s no token to store:
 
 ```ts
-import { describe } from "client/client";
-import { isProblem } from "client/error-codes";
+import { describe, isProblem } from "client";
 import { authLogin, authMe } from "client/gen";
 
 const { error } = await authLogin({ body: { email, password, twoFactorCode } });
@@ -79,13 +78,13 @@ Keep the app and the API on one origin, with the proxy or the gateway. Calling t
 With [tenancy](tenancy.md), say which organisation each call is for:
 
 ```ts
-import { forTenant, setTenant } from "client/client";
+import { forTenant, setTenant } from "client";
 
 await listNotes({ headers: forTenant("acme") }); // this call
 setTenant("acme");                               // every later call
 ```
 
-Importing `client/client` also sets up `setTenant` and the error objects below, so import it before the first call (in `main.ts`, or wherever you import it from first).
+Importing `client` also sets up `setTenant` and the error objects below, so import it before the first call (in `main.ts`, or wherever you import it from first).
 
 ## Errors
 

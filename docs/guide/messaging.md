@@ -150,7 +150,7 @@ Run the checks:
 osfx check
 ```
 
-Handlers run in tests. `WaitForMessages` waits for them and throws if one failed. The message store needs a SQLite **file**, not an in-memory database. The app’s `TestApp` already uses a file.
+Handlers run in tests. `WaitForMessages` waits for them and throws if one failed, or after two minutes. The message store needs a SQLite **file**, not an in-memory database. The app’s `TestApp` already uses a file.
 
 If two handlers take the same message, it executes twice and `SingleMessage` fails. Use `session.Executed.MessagesOf<NoteCreated>().Distinct().Single()`.
 

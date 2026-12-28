@@ -1,10 +1,10 @@
 ---
 name: osfx-fix-rule
-description: Fix an OSFX build error (OSFX001 to OSFX039) in an Osfx app. Use when a build or osfx check reports an OSFX code, or before suppressing or lowering a rule.
+description: Fix an OSFX build error (OSFX001 to OSFX044) in an Osfx app. Use when a build or osfx check reports an OSFX code, or before suppressing or lowering a rule.
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and the osfx CLI.
 metadata:
-  version: "0.7-preview"
+  version: "0.8-preview"
 ---
 
 # Fixing an OSFX error

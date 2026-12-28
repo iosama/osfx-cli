@@ -179,7 +179,7 @@ An agent outside your app can call your endpoints as one of your users, once you
 | Your users are | Use |
 |---|---|
 | Accounts in your app (what `osfx new` gives you) | [Agent Auth](agent-auth.md): each agent has its own key, and your user approves it |
-| In an external identity provider | [MCP](tools.md#serve-them-over-mcp): the client sends the provider’s token |
+| In an external identity provider | [MCP](mcp.md#sign-in): the client sends the provider’s token |
 
 **MCP can’t sign in your app’s own accounts.** `/mcp` refuses cookies and your app issues no tokens. The provider’s users aren’t your app’s users, even with the same email.
 

@@ -2,7 +2,7 @@
 
 <!-- description: Start here. Create a .NET app with Osfx yourself or with a coding agent, then pick the job you need to finish. -->
 
-Osfx is an opinionated backend stack for .NET: a thin layer over .NET 11 and Aspire, with a CLI, optional batteries and agent skills. Common backend mistakes fail the build.
+Osfx is an opinionated .NET backend stack for coding agents: a thin layer over .NET 11 and Aspire, with a CLI and agent skills. Common backend mistakes fail the build.
 
 ## Choose your way in
 
@@ -58,7 +58,7 @@ These pages are reference and background, grouped by topic.
 | Work after the response, on a schedule, or over days | [Messaging](guide/messaging.md), [Jobs](guide/jobs.md), [Workflows](guide/workflows.md) |
 | Integrations | [API keys](guide/api-keys.md), [Webhooks](guide/webhooks.md) |
 | Multi-tenant service and support access | [Tenancy](guide/tenancy.md), [Operator](guide/operator.md) |
-| AI | [AI models](guide/ai.md), [Search](guide/search.md), [Tools](guide/tools.md), [Agent Auth](guide/agent-auth.md), [Agents in your app](guide/agents-in-app.md) |
+| AI | [AI overview](guide/ai-overview.md), [AI models](guide/ai.md), [Search](guide/search.md), [Tools](guide/tools.md), [MCP](guide/mcp.md), [Agent Auth](guide/agent-auth.md), [Agents in your app](reference/agents.md), [Agent skills](reference/skills.md), [Evaluate agents](reference/evals.md) |
 
 ### Ship
 

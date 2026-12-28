@@ -84,7 +84,7 @@ Use these when an agent or an MCP client is refused.
 
 | Symptom | Likely cause |
 |---|---|
-| `401` from `/mcp` when signed in to the app | MCP takes a token from an external identity provider, not your app’s cookie. [Tools](guide/tools.md) |
+| `401` from `/mcp` when signed in to the app | MCP takes a token from an external identity provider, not your app’s cookie. [MCP](guide/mcp.md#sign-in) |
 | An MCP user doesn’t see what they made in the browser | The provider’s users are not your app’s users |
 | A tool is missing over MCP or Agent Auth | Its approval is `ToolApproval.User`, or the caller fails its `[Access]` |
 | Keycloak: `Offline tokens not allowed for the user or client` | Give the user the realm’s `default-roles-<realm>` role |

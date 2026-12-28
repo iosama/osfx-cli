@@ -7,7 +7,7 @@ Osfx has four parts, and you can read what each one does. This page shows the pa
 | Part | Does |
 |---|---|
 | **Runtime** (`Osfx`, `Osfx.Identity`, …) | `AddOsfx()` and `UseOsfx()` configure ASP.NET Core: auth, errors, OpenAPI, CORS, limits. |
-| **Source generator** | At build time, turns each `[Endpoint]` class into a normal Minimal API mapping (`app.MapFeatures()`) and a typed URL (`Routes.X()`). The mapping file is also written under `obj/.../generated/` on a normal build. |
+| **Source generator** | At build time, turns each `[Endpoint]` class into a normal Minimal API mapping (`app.MapFeatures()`) and a typed URL (`Routes.X()` or `Routes.<Feature>.X()`). The mapping file is also written under `obj/.../generated/` on a normal build. |
 | **Analyzers** | Turn known mistakes into build errors (`OSFX...`), each saying the fix. |
 | **CLI** | `osfx` creates files and keeps build output short. |
 

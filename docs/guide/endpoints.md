@@ -38,7 +38,7 @@ public static class CreateNote
 }
 ```
 
-There is nothing to register. `app.MapFeatures()` in `Program.cs` maps every `[Endpoint]` class. A normal build writes that wiring to `obj/<Configuration>/<TFM>/generated/Osfx.Generators/.../OsfxEndpointMappings.g.cs` so you can open it without setting `EmitCompilerGeneratedFiles` yourself. Built-in modules use the same folder for `OsfxModuleWiring.g.cs` (`AddOsfxModules` / `UseOsfxModules`).
+There is nothing to register. `app.MapFeatures()` in `Program.cs` maps every `[Endpoint]` class. A normal build writes that wiring to `obj/<Configuration>/<TFM>/generated/Osfx.Generators/.../OsfxEndpointMappings.g.cs` so you can open it without setting `EmitCompilerGeneratedFiles` yourself. Built-in modules use the same folder for `OsfxModuleWiring.g.cs` (`AddOsfxModules` / `UseOsfxModules`). A modular API also gets `OsfxAppModuleWiring.g.cs` (`AddAppModules` / `UseAppModules`).
 
 ## Add your own
 
@@ -93,7 +93,7 @@ The analyzers catch these while you build.
 |---|---|
 | OSFX001 | No `[Access]` |
 | OSFX005 | Not a `static class` with exactly one `public static Handle` |
-| OSFX006, OSFX007 | Two endpoints with the same class name, or the same method and route |
+| OSFX006, OSFX007 | Two endpoints with the same class name, or the same method and route, including across modules of a composing API |
 | OSFX008 | `Handle` returns `IResult` or `object`. Declare each outcome |
 | OSFX017, OSFX038 | An [owned](authorization.md#users-own-data) row is read without `.OwnedBy(user)`, or written without being loaded that way |
 
@@ -124,7 +124,7 @@ Bound like Minimal APIs: route values by name, the `Input` record from the JSON 
 
 ## Typed URLs
 
-`Routes.<EndpointName>(args)` is generated from each route template, with escaped values: `Routes.ShowOrder(order.Id)`. Never hard-code paths.
+`Routes.<EndpointName>(args)` is generated from each route template, with escaped values: `Routes.ShowOrder(order.Id)`. The same helper is also grouped by feature folder: `Routes.Orders.ShowOrder(order.Id)`. A flat alias is omitted when two endpoints share a short name or the name matches a feature group. Never hard-code paths.
 
 The route constraint sets the parameter type: `int`, `long`, `bool`, `decimal`, `double`, `float`, `guid`, `datetime`, or a typed id. Without one it is a `string`, even if `Handle` takes an `int`: write `{id:int}`. Optional, default and catch-all parameters are optional arguments.
 

@@ -48,7 +48,7 @@ Fix: Fix the shape
 
 ## OSFX006: Duplicate endpoint name
 
-Message: `Two endpoints are named '{0}'. Rename one class; names must be unique for routes and Routes helpers.`
+Message: `Two endpoints are named '{0}' ({1} and {2}). Rename one class; names must be unique for routes and Routes helpers.`
 
 Why: Endpoint names become route names and Routes helpers, so two of them collide.
 
@@ -56,7 +56,7 @@ Fix: Rename one
 
 ## OSFX007: Duplicate endpoint route
 
-Message: `'{0}' and '{1}' both handle {2} {3}. Change one route or method; requests would be ambiguous.`
+Message: `'{0}' ({1}) and '{2}' ({3}) both handle {4} {5}. Change one route or method; requests would be ambiguous.`
 
 Why: Two endpoints on one method and route make every such request ambiguous at run time.
 
@@ -327,3 +327,43 @@ Message: `{0} is suppressed without a reason. {1}.`
 Why: A suppression with no reason can’t be reviewed later.
 
 Fix: Say why: `// reason: ...` on the line, or `Justification = "..."`
+
+## OSFX040: Module DbContext has no schema
+
+Message: `'{0}' is an OsfxDbContext in a module and has no schema. Override Schema with the module's schema name, or call HasDefaultSchema in OnModelCreating.`
+
+Why: Two modules sharing a database would otherwise create tables in the same default schema.
+
+Fix: Override `Schema` with the module's schema name, or call `HasDefaultSchema` in `OnModelCreating`
+
+## OSFX041: Agent tool that isn't a tool
+
+Message: `UseOsfxTool names '{0}', which isn't a [Tool] endpoint. Pass a static class with [Tool] and one public static Handle method.`
+
+Why: The agent fails on its first run when a named type isn’t a tool. The build tells you sooner.
+
+Fix: Pass a static class with `[Tool]` and one public static `Handle` method
+
+## OSFX042: External MCP tools run without approval
+
+Message: `{0} lets another server's write tools run with no one asked. Remove it, or disable the rule with '// reason: ...' saying why you trust that server.`
+
+Why: Another server decides what its tools do, so you decide whether each write runs.
+
+Fix: Keep approval on, or say why you trust the server
+
+## OSFX043: Exposed agent without access
+
+Message: `An exposed agent needs a signed-in user: {0}. Pass Access.Authenticated or a policy name to AgentExposure.AgUi.`
+
+Why: An agent spends model tokens and uses your tools, so it needs a signed-in user.
+
+Fix: Pass `Access.Authenticated` or a policy name, or leave the argument out
+
+## OSFX044: Cyclic subagents
+
+Message: `UseSubagent<{0}> makes a cycle ({1}), so these agents could call each other without end. Remove one UseSubagent call.`
+
+Why: Agents that call each other in a circle spend tokens without an end.
+
+Fix: Remove one `UseSubagent` call of the cycle the message shows

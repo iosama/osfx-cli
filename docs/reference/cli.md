@@ -77,7 +77,7 @@ osfx new Shop --with mail,files --frontend react
 | `--with` | Batteries besides identity, comma separated: `cache`, `files`, `mail`, `broadcasting`, `messaging`, `webhooks`, `jobs`, `tenancy`, `mcp`, `ai`, `search`. In a terminal, the command asks for them. Add the other batteries later with [`osfx add`](#osfx-add-battery) |
 | `--without` | Batteries to leave out. `--without identity` makes a service that takes tokens from an identity provider |
 | `--apphost` | `project`; `file` writes a single `apphost.cs` |
-| `--structure` | `single`, or `modular-monolith`: an API project and modules that own their endpoints, domain and data. See [project structures](../guide/structures.md) |
+| `--structure` | `single`, `modular-monolith` (an API project and modules that own their endpoints, domain and data), or `multi-service` (API and worker hosts sharing an AppHost and Contracts). See [project structures](../guide/structures.md) |
 | `--module` | With `modular-monolith`: the first module’s name. `Core` (the default) gives `<App>.Core`, `Posts` gives `<App>.Posts` |
 | `--frontend` | `react`: also create `web/` (Vite+, React, shadcn/ui on Base UI), `client/` and serve the app with the API through the AppHost. See [the web app](../guide/frontend.md) |
 | `--output`, `-o` | A folder named after the app |
@@ -144,7 +144,7 @@ The command refuses a package without an `osfx.module.json` and restores the pro
 `osfx make:module` scaffolds a module in one of two modes:
 
 - **Built-in (framework) module**: in the Osfx repo, or with `--framework`, scaffolds `modules/<id>/` with `osfx.module.json` (`tier`: `community` or `pro`), `src/Osfx.<Name>/`, `docs/`, `skills/`, `templates/` and `tests/`. It also adds the project to `Osfx.slnx` and lists the docs page in the site sidebar registries.
-- **App module**: in a modular monolith, adds a module and its `.Contracts` project. It also adds the solution entries, the API’s reference and its `Add<Name>`/`Use<Name>` lines, the AppHost’s migrations resource, the tests’ reference and a first migration. With messaging in the app, it registers the module’s context with Wolverine.
+- **App module**: in a modular monolith, adds a module and its `.Contracts` project. It also adds the solution entries, the API’s reference, the AppHost’s migrations resource, the tests’ reference and a first migration. `Program.cs` is left alone: generated `AddAppModules()` / `UseAppModules()` wire the new module. With messaging in the app, it registers the module’s context with Wolverine.
 
 It changes nothing it isn’t sure about, prints the lines to add by hand and exits with 1.
 
@@ -153,6 +153,25 @@ It changes nothing it isn’t sure about, prints the lines to add by hand and ex
 | `--project` | The current folder |
 | `--framework` | Scaffold `modules/<id>/` (default when the Osfx source tree is the target) |
 | `--no-migration` | In a modular monolith: don’t create the first migration |
+| `--service` | In a multi-service app: the API host that will reference the module. The module's `ConnectionName` is that host's database |
+
+## `osfx make:service <Name>`
+
+`osfx make:service` adds an API or worker host to a [multi-service](../guide/structures.md#multi-service) app. It writes the project, the solution entry, a reference to the shared Contracts project, tests for an API, and the AppHost resource.
+
+```bash
+osfx make:service Catalog
+osfx make:service Mailer --kind worker
+```
+
+| Option | Default |
+|---|---|
+| `--kind` | `api`; `worker` writes a background host |
+| `--worker` | Same as `--kind worker` |
+| `--no-migration` | Don't create the first migration for an API host |
+| `--project` | The current folder |
+
+`--kind api --worker` is rejected. A name that is already an AppHost local (`Db`, `Postgres`, `Migrations`, `Scalar`, `Builder`, `Args`) is rejected, as is a name whose generated locals (`catalog`, `catalogDb`, `catalogMigrations`) already exist.
 
 ## `osfx make:feature <Area>/<ClassName>`
 
@@ -211,7 +230,7 @@ These commands create fake data classes; see [factories and seeders](../guide/te
 
 ## `osfx make:agent <Area>/<ClassName>`
 
-`osfx make:agent` creates an [agent](../guide/agents-in-app.md): a `POST` endpoint that runs a model with your `[Tool]` classes, and a failing test. It takes `--route` (default: `/<class-name>`), `--access` (`authenticated`, `anyone` or a policy name) and `--no-test`.
+`osfx make:agent` creates an [agent](agents.md): a class that runs a model with your `[Tool]` classes over AG-UI, and a failing test. It adds `builder.AddOsfxAgents()` and `app.MapOsfxAgents()` to `Program.cs` if they’re missing. It takes `--route` (default: `/<class-name>`), `--access` (`authenticated` or a policy name) and `--no-test`.
 
 ## `osfx make:job <Name>`
 
@@ -308,7 +327,7 @@ The command leaves out migrations and generated files.
 
 ### Unreferenced modules
 
-In a [modular monolith](../guide/structures.md), a module project that the API doesn’t reference fails the check, because `MapFeatures` never sees it. Contracts, tests, AppHost and ServiceDefaults aren’t modules, so the check ignores them. A single-project app has no modules.
+In a [modular monolith](../guide/structures.md) or a [multi-service](../guide/structures.md#multi-service) app, a module project that no API or worker host references fails the check, because `MapFeatures` never sees it. A module referenced by any host is fine. Contracts, tests, AppHost and ServiceDefaults aren’t modules, so the check ignores them. A single-project app has no modules.
 
 ```
 error src/Shop.Billing/Shop.Billing.csproj: Shop.Billing is a module that Shop.Api does not reference. Add a ProjectReference to it so MapFeatures can map its endpoints.
@@ -317,7 +336,7 @@ osfx check: 1 module not referenced by the API
 
 ### Pending model changes
 
-After a successful build, the command compares every project with migrations under `Data/Migrations` to its compiled model, without a database. The check fails when no migration covers a model change, for example after `osfx add` or an entity edit. The error names the DbContext:
+After a successful build, the command compares every project with migrations under `Data/Migrations` to its compiled model, without a database. Projects this check already built use `dotnet ef … --no-build`; a sibling module that `--project` did not build is rebuilt. `--module` and `--service` compare only the contexts in that project and its transitive `ProjectReference`s. The comparisons run up to four at a time. The check fails when no migration covers a model change, for example after `osfx add` or an entity edit. The error names the DbContext:
 
 ```
 error src/Shop/Shop.csproj: AppDb has pending model changes. Run: osfx make:migration <Name> --project src/Shop
@@ -336,7 +355,11 @@ These options change what the command runs and prints:
 | `--no-tests` | Build and analyze only |
 | `--warnings` | Also print warnings |
 | `--max <n>` | Most problems to print (default 30) |
+| `--module <Name>` | Modular monolith: build, pending migrations and tests for this module and its `ProjectReference`s. Short name (`Billing`) or full project name (`Shop.Billing`). Runs a test project only when every app project it references stays in that slice, so shared `<App>.Tests` stays on unscoped `osfx check`. Skips other modules, the AppHost and frontends |
+| `--service <Name>` | Multi-service: the same slice for this API or worker host, e.g. `Catalog` or `Shop.Catalog`. `<App>.Catalog.Tests` runs when its app references stay in that host's slice |
 | `-p:Name=Value` | Passed to `dotnet build` and `dotnet test`. `/p:` and `--property:` work too |
+
+`--module` and `--service` cannot be combined with each other or with `--project`. An unknown or ambiguous name exits with 1 and lists the modules or services in the repo. Unscoped `osfx check` remains the full CI gate.
 
 The command compiles a file-based `apphost.cs` too, since no solution includes it.
 
@@ -371,6 +394,8 @@ The command does three things:
 2. Refreshes the [skills](#osfx-skills-install-skills-check), as `osfx skills install` does.
 3. Runs [`osfx check --no-tests`](#osfx-check), which names a model change that needs a migration. Run `osfx check` afterwards for the tests.
 
+It changes no code of yours. When your app uses `Osfx.Agents` with `OsfxAgent` or `AgentRunner`, it names the files and links the [migration steps](../changelog.md#move-from-osfxagent).
+
 It never lowers a version, and says which references it left alone (a range, a property shared with other packages, a newer version). It exits with 1 when the restore or the check fails.
 
 | Option | Use |
@@ -398,7 +423,7 @@ The server offers these tools:
 | `osfx_skills_check` | [`osfx skills check`](#osfx-skills-install-skills-check) |
 | `osfx_check` | [`osfx check`](#osfx-check), without tests unless asked for. It builds and runs the app’s code |
 
-This server is for working on the app. To offer your app’s own endpoints to MCP clients, use the [`mcp` battery](../guide/tools.md).
+This server is for working on the app. To offer your app’s own endpoints to MCP clients, use the [`mcp` battery](../guide/mcp.md).
 
 ## `osfx hook stop`
 
@@ -416,13 +441,14 @@ In an app with a web app, `osfx client` builds the API, which writes `client/ope
 
 The command installs `client/`, `web/` and `operator/` when `node_modules` is missing. It needs Node 22.18+ and pnpm. See [the web app](../guide/frontend.md).
 
-Once `client/` is installed, every `dotnet build` of the API keeps it current. You need this command only the first time and for a new clone. `--project <the API's .csproj>` names the API when there is more than one web project.
+Once `client/` is installed, every `dotnet build` of the API keeps it current. You need this command only the first time and for a new clone. `--project <the API's .csproj>` or `--service <Name>` names the API when there is more than one web project.
 
 ## `osfx map`
 
 `osfx map` prints a compact index of the project. Run it before exploring a codebase. `--project` names that app: a single-project app is mapped as itself, and a modular monolith maps its own modules. A nested folder such as `src/Shop.Core/Features` maps the enclosing app. Unrelated module projects elsewhere in the same repo are ignored. The index covers:
 
 - Endpoints: method, route, class, access and file
+- The AG-UI route of each exposed [agent](agents.md), marked `agent`
 - Models from `DbSet`s, with their fields
 - Features
 - The [AppHost](../guide/aspire.md#how-osfx-finds-the-apphost) and its style (`project` or `file`)

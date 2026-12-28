@@ -61,7 +61,7 @@ public static class SearchNotes
 
 A `SearchHit` has the id you saved, the text and a score. When you need more than the text, load your rows by id through your usual queries. Their access rules then apply again. Osfx keeps `take` between 1 and 50, and a blank query finds nothing.
 
-Add [`[Tool]`](tools.md) to the endpoint so [agents](agents-in-app.md) can search too.
+Add [`[Tool]`](tools.md) to the endpoint so [agents](../reference/agents.md) can search too.
 
 ## Who finds what
 

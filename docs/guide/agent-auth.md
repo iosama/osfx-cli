@@ -11,8 +11,8 @@ Agent Auth is a draft (1.0-draft), so this battery may change with it.
 | Use | When |
 |---|---|
 | Agent Auth | Your app has its own accounts, or each agent needs its own approval, limits and off switch |
-| [MCP](tools.md#serve-them-over-mcp) | The client is an MCP client and your users are in an external identity provider |
-| [Agents in your app](agents-in-app.md) | The agent is yours and runs on your server |
+| [MCP](mcp.md) | The client is an MCP client and your users are in an external identity provider |
+| [Agents in your app](../reference/agents.md) | The agent is yours and runs on your server |
 
 **You need** an app made with `osfx new Shop` (it includes identity) and at least one [tool](tools.md).
 

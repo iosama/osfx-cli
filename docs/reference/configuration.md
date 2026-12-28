@@ -45,7 +45,7 @@ Each key has a default, and `none` means you set it to turn the feature on or to
 | `Osfx:RateLimit:SignInPerMinute` | `10` | Per address, for sign-in endpoints |
 | `Osfx:Ai:Budget:TokensPerUserPerDay` | `200000` | With [token budgets](../guide/ai.md#token-budgets); `0` is no limit |
 | `Osfx:Ai:Budget:TokensPerTenantPerDay` | `2000000` | The same, for each tenant; `0` is no limit |
-| `Osfx:RateLimit:AgentPerMinute` | `20` | Per user, for endpoints with `RequireRateLimiting(OsfxRateLimits.Agent)` |
+| `Osfx:RateLimit:AgentPerMinute` | `20` | Per user, for exposed [agents](agents.md) and endpoints with `RequireRateLimiting(OsfxRateLimits.Agent)` |
 | `Osfx:RateLimit:Shared` | `true` | Count across instances in Valkey when the app has a `cache` connection |
 | `Osfx:Jobs:Enabled` | `true` | Scheduled and recurring [jobs](../guide/jobs.md). `OsfxTestApp` sets `false` |
 | `Osfx:Seeding:Enabled` | `true` | [Seeders](../guide/testing.md#fake-data-and-seeders), which only ever run in Development |

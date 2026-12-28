@@ -51,7 +51,7 @@ Here’s the shape of an error response, followed by every code:
 | `unknown_role` | 422 | Not one of the tenancy roles |
 | `agent_passkey_required` | 403 | Approving an [agent](../guide/agent-auth.md) that changes data takes a passkey |
 | `agent_proof_failed` | 403 | The passkey or password given to approve an [agent](../guide/agent-auth.md) wasn’t accepted |
-| `approval_not_pending` | 409 | The approvals sent to an [agent](../guide/agents-in-app.md) aren’t the ones it is waiting for |
+| `approval_not_pending` | 409 | The approvals sent to an [agent](agents.md) aren’t the ones it is waiting for |
 | `thread_too_long` | 409 | An agent conversation reached its size limit: start a new one |
 | `agent_busy` | 409 | The agent is still answering in this conversation: send it again after |
 | `message_invalid` | 400 | A message to an agent is empty or over 10,000 characters |
@@ -62,7 +62,7 @@ Here’s the shape of an error response, followed by every code:
 | `server_error` | 500 | A bug or outage; quote the `traceId` |
 | `unavailable` | 503 | A dependency is down |
 | `cannot_lock_yourself` | 409 | An [operator](../guide/operator.md) tried to lock their own account |
-| `cookie_not_accepted` | 401 | [MCP](../guide/tools.md) takes a token in the `Authorization` header, not a cookie |
+| `cookie_not_accepted` | 401 | [MCP](../guide/mcp.md) takes a token in the `Authorization` header, not a cookie |
 | `http_<status>` | that status | A status with no code of its own, such as `http_413` |
 
 ## Refused files

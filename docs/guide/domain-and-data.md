@@ -126,7 +126,7 @@ Switch them on once, where the context is registered (a new app already does, in
 builder.Services.ConfigureDbContext<AppDb>(options => options.UseOsfxEntities());
 ```
 
-A built-in module’s own context derives from `OsfxDbContext` instead: the same filters come from the base, including entities the derived context registers after `base.OnModelCreating`.
+A built-in module’s own context derives from `OsfxDbContext` instead: the same filters come from the base, including entities the derived context registers after `base.OnModelCreating`. Override `Schema` (or call `HasDefaultSchema`) so each module keeps its tables in its own schema; a module project that skips that fails with OSFX040.
 
 Then add a migration (`osfx make:migration PostLifecycle --project src/Shop`). For a table that has rows, set `UpdatedAt` from `CreatedAt` in that migration.
 

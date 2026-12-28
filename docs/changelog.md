@@ -2,6 +2,42 @@
 
 Osfx is a preview, so the API can change between versions. The [GitHub releases](https://github.com/iosama/osfx-cli/releases) are the full record. This page lists them, with the notes that were written. A NuGet.org version is never replaced: a bad release is unlisted and a newer one follows.
 
+## Move from `OsfxAgent`
+
+The next release removes `OsfxAgent`, `AgentRunner`, `AgentRequest` and `AgentRun`. An agent is now an `OsfxAgentDefinition` class on [Microsoft Agent Framework](reference/agents.md). `osfx upgrade` names the files that still use the old types.
+
+Before, an endpoint ran the agent:
+
+```csharp
+private static readonly OsfxAgent Agent = new("You help with notes.", typeof(ListNotes), typeof(DeleteNote));
+
+public static Task<AgentRun> Handle(AgentRequest request, AgentRunner runner, CancellationToken ct) =>
+    runner.RunAsync(Agent, request, ct);
+```
+
+After, the class declares the route, and you delete the endpoint:
+
+```csharp
+public sealed class NoteAssistant : OsfxAgentDefinition
+{
+    public override string Name => "NoteAssistant";
+
+    public override AgentExposure? Exposure => AgentExposure.AgUi("/assistant"); // keep your old route
+
+    public override void Configure(IOsfxAgentConfigurator osfx) => osfx
+        .UseInstructions("You help with notes.")
+        .UseOsfxTool(typeof(ListNotes))
+        .UseOsfxTool(typeof(DeleteNote));
+}
+```
+
+1. Replace each agent endpoint with an `OsfxAgentDefinition`.
+2. Call `builder.AddOsfxAgents()` and `app.MapOsfxAgents()` in `Program.cs`. Keep `AddOsfxAgents<AppDb>()`.
+3. Add a migration with `dotnet ef migrations add AgentsOnAgentFramework`. `OsfxAgentThreads` has new columns and a new key.
+4. Update your client to send [AG-UI](reference/agents.md#ag-ui-protocol) requests. A request that isn’t JSON gets `415`.
+
+No agent reads conversations stored before the upgrade. `osfx make:agent` no longer accepts `--access anyone`.
+
 ## 0.7.2-preview (2026-12-26)
 
 **Check when upgrading**

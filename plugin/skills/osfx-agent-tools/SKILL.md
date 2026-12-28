@@ -4,7 +4,7 @@ description: Let AI agents call an Osfx app's endpoints as tools ([Tool], approv
 license: Apache-2.0
 compatibility: Needs the .NET 11 SDK and the osfx CLI.
 metadata:
-  version: "0.7-preview"
+  version: "0.8-preview"
 ---
 
 # Tools for AI agents
@@ -43,5 +43,6 @@ public static class DeleteNote
 | An agent inside your app | `osfx add agents` (`osfx-agents`) |
 | An MCP client with your identity provider's token | `osfx add mcp` (`osfx-mcp`) |
 | An outside agent with its own key | `osfx add agent-auth` (`osfx-agent-auth`) |
+| Your own `IChatClient` or `AIAgent` | `OsfxTools.AsAIFunction` (`osfx-agents`) |
 
 Docs: https://osfx.dev/docs/guide/tools

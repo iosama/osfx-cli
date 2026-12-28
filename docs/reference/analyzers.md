@@ -38,8 +38,8 @@ The table lists each rule with its problem and fix. Two rules have limits:
 | OSFX003 | Lazy loading enabled | Remove it; use `Include` or `Select` |
 | OSFX004 | A response type can reach `Secret<T>`, `PasswordHash` or an Identity user | Return a DTO without it |
 | OSFX005 | Endpoint isn’t a static class with exactly one `public static Handle` | Fix the shape |
-| OSFX006 | Two endpoints share a class name | Rename one |
-| OSFX007 | Two endpoints share a method and route | Change one |
+| OSFX006 | Two endpoints share a class name, including across referenced modules | Rename one |
+| OSFX007 | Two endpoints share a method and route, including across referenced modules | Change one |
 | OSFX008 | An untyped response (`IResult`, `object`, `dynamic`) | Declare each outcome in `Results<...>` |
 | OSFX009 | An `[Aggregate]` has a public setter, init accessor or mutable field | `private set`; change state through a method |
 | OSFX010 | An `[Aggregate]` exposes a mutable collection | A private `List<T>` exposed as `IReadOnlyList<T>` |
@@ -69,9 +69,14 @@ The table lists each rule with its problem and fix. Two rules have limits:
 | OSFX034 | `[ApiKey]` on an endpoint anyone may call | Require sign-in with `[Access]`, or remove `[ApiKey]` |
 | OSFX035 | `osfx.module.json` is invalid | Fix the JSON against the [module contract](module-contract.md) schema |
 | OSFX036 | A module package has zero or more than one public `IOsfxModule` entry type | Keep exactly one public entry type |
-| OSFX037 | An app, or an API project that references modules, never calls `MapFeatures` | Add `app.MapFeatures()` after `UseOsfx()` |
+| OSFX037 | An app, or an API project that references modules, never calls `MapFeatures` (test projects are not checked) | Add `app.MapFeatures()` after `UseOsfx()` |
 | OSFX038 | An endpoint removes, updates or attaches an `IOwned` row it did not load through `OwnedBy` | [Load it with `.OwnedBy(user)` first](../guide/authorization.md#users-own-data), or `[AllOwners]` on `Handle` |
 | OSFX039 | A `#pragma warning disable OSFX…` or `[SuppressMessage]` for an Osfx rule states no reason | [Say why](#suppressing): `// reason: ...` on the line, or `Justification = "..."` |
+| OSFX040 | A module `OsfxDbContext` has no schema | Override `Schema` with the module's schema name, or call `HasDefaultSchema` in `OnModelCreating` |
+| OSFX041 | An [agent](agents.md)’s `UseOsfxTool` names a type that isn’t a tool | Pass a static class with `[Tool]` and one public static `Handle` method |
+| OSFX042 | `UseOsfxMcpClient(..., requireApproval: false)`, or `RequireApproval = _ => false` on an MCP client | Keep approval on, or [say why](#suppressing) you trust the server |
+| OSFX043 | `AgentExposure.AgUi` gets an `Access` other than `Authenticated`, or an empty policy | Pass `Access.Authenticated` or a policy name, or leave the argument out |
+| OSFX044 | `UseSubagent<T>` calls of `OsfxAgentDefinition` classes make a cycle | Remove one `UseSubagent` call of the cycle the message shows |
 
 ## Code fixes
 
@@ -131,6 +136,11 @@ Each rule guards against a specific failure. `osfx explain OSFX017` prints a rul
 | OSFX037 | Without MapFeatures no [Endpoint] is served. |
 | OSFX038 | Writing a row without an ownership check lets one user change another’s data. |
 | OSFX039 | A suppression with no reason can’t be reviewed later. |
+| OSFX040 | Two modules sharing a database would otherwise create tables in the same default schema. |
+| OSFX041 | The agent fails on its first run when a named type isn’t a tool. The build tells you sooner. |
+| OSFX042 | Another server decides what its tools do, so you decide whether each write runs. |
+| OSFX043 | An agent spends model tokens and uses your tools, so it needs a signed-in user. |
+| OSFX044 | Agents that call each other in a circle spend tokens without an end. |
 
 ## Rule packs
 

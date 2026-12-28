@@ -2,7 +2,7 @@
 
 <!-- description: Call a model through IChatClient: local by default, Microsoft Foundry when deployed, with token budgets. -->
 
-Call a model from an endpoint through [`IChatClient`](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai). For a model that uses your endpoints and asks before it changes anything, see [agents in your app](agents-in-app.md).
+Call a model from an endpoint through [`IChatClient`](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai). For a model that uses your endpoints and asks before it changes anything, see [agents in your app](../reference/agents.md).
 
 **You need** an app made with `osfx new Shop`, and for `aspire run` the [model tools](#where-the-model-runs).
 
@@ -57,6 +57,32 @@ public static class SummarizeNote
 Your code sees only `IChatClient`, so you can change the model behind it without changing code. Osfx logs and traces calls under the `Osfx` source, which the service defaults already export. The logs and traces leave out what was asked and answered.
 
 Treat what a model answers as input from a stranger: validate it before you act on it, and never let it decide who may see what.
+
+## More than one model
+
+Give each extra model a name. It becomes a keyed `IChatClient`, with the same token budget, logging and traces. The unnamed client stays as it is.
+
+```csharp
+// ConnectionStrings:reasoning, written like ConnectionStrings:chat
+builder.AddOsfxAi("smart", "reasoning");
+
+// The third argument adds a keyed IEmbeddingGenerator<string, Embedding<float>> too
+builder.AddOsfxAi("docs", "chat", "embedding");
+```
+
+Take one by its name:
+
+```csharp
+public static async Task<Ok<Response>> Handle(Input input, [FromKeyedServices("smart")] IChatClient chat, CancellationToken ct)
+```
+
+For a provider that is not OpenAI-compatible, pass any `IChatClient` (`chat:`), embedding generator (`embeddings:`) or both:
+
+```csharp
+builder.AddOsfxAiProvider("local", services => new MyChatClient());
+```
+
+A name can have one chat client and one embedding generator; registering a second one through Osfx throws at startup. For a keyed client without the budget, logging and traces, call [`builder.Services.AddKeyedChatClient`](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.chatclientbuilderservicecollectionextensions.addkeyedchatclient) yourself. `IAiAvailability` and [agents](../reference/agents.md) use the unnamed client.
 
 ## Where the model runs
 
@@ -173,7 +199,7 @@ model.MapOsfxAiBudget();            // in OnModelCreating, then add a migration;
 
 On SQLite, delete the local database after adding the table (`rm -f src/Shop/shop.db src/Shop/shop.db-*`).
 
-Calls to `IChatClient` or the embedding generator count when made for a signed-in user or inside a tenant. That includes each round of an agent’s tools. Your database holds the count, so all instances share it. When nothing is left, Osfx skips the call and answers 429 `ai_budget_spent`, with `Retry-After` until midnight UTC.
+Calls to `IChatClient` or the embedding generator, named ones too, count when made for a signed-in user or inside a tenant. That includes each round of an agent’s tools. Your database holds the count, so all instances share it. When nothing is left, Osfx skips the call and answers 429 `ai_budget_spent`, with `Retry-After` until midnight UTC.
 
 The daily limits are 200,000 tokens per user and 2,000,000 per tenant. Change them with [`Osfx:Ai:Budget:*`](../reference/configuration.md) (0 is no limit).
 

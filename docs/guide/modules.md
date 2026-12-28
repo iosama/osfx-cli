@@ -23,8 +23,8 @@ Each battery has a name you pass to `osfx new --with` or `osfx add`, with except
 | `jobs` | Scheduled jobs (cron), run once across instances | [Jobs](jobs.md) |
 | `ai` | A chat model: Foundry Local on your machine, Microsoft Foundry when deployed | [AI models](ai.md) |
 | `search` | Find text by meaning, in Qdrant (brings `ai`) | [Search](search.md) |
-| `agents` | In-app agents that use your tools and ask before a change (brings `ai`) | [Agents in your app](agents-in-app.md) |
-| `mcp` | Your `[Tool]` endpoints for AI agents, over the Model Context Protocol | [Tools](tools.md) |
+| `agents` | In-app agents that use your tools and ask before a change (brings `ai`) | [Agents in your app](../reference/agents.md) |
+| `mcp` | Your `[Tool]` endpoints for AI agents, over the Model Context Protocol | [MCP](mcp.md) |
 | `agent-auth` | Agents with their own revocable keys, approved by your user. Needs `identity` | [Agent Auth](agent-auth.md) |
 | `tenancy` | Organisations with members, roles and invitations; every query kept to the current tenant | [Tenancy](tenancy.md) |
 | `api-keys` | Keys a tenant’s machines call your `[ApiKey]` endpoints with. Needs `tenancy`, which it adds | [API keys](api-keys.md) |

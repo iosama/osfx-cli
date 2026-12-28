@@ -6,7 +6,15 @@ Find short answers about what Osfx is, what it works with, what you can change l
 
 ## What is Osfx?
 
-Osfx is a free, opinionated backend stack for .NET. It gives AI coding agents one consistent way to build, check and run an API. It’s a thin layer over .NET 11 and Aspire that makes common backend mistakes fail the build. It adds ready-made pieces such as sign-in and jobs, a CLI, and skills for coding agents.
+Osfx is an opinionated .NET backend stack for coding agents: a thin layer over .NET 11 and Aspire, with a CLI and agent skills. Common backend mistakes fail the build. It’s free to use, and you can add pieces such as sign-in and jobs.
+
+## How does Osfx help a coding agent build a .NET backend?
+
+Your agent gets skills that describe one way to build a feature, and `osfx map` lists your endpoints and models. `osfx check` builds your app, runs the analyzers and runs your tests. When a build rule fails, the error message names the fix. See [work in an app](guide/agents.md#work-in-an-app).
+
+## Can AI agents call your app’s endpoints?
+
+Yes, once you mark them with `[Tool]`. The same sign-in, ownership and tenant rules apply to agent calls as to your users. Agents connect from outside or run inside your app, and each path needs its own setup. See [let an agent use your app](guide/agents.md#let-an-agent-use-your-app).
 
 ## Is it a replacement for ASP.NET Core or Aspire?
 
@@ -31,7 +39,7 @@ Choose these when you run `osfx new`.
 | Choice | Option |
 |---|---|
 | Sign-in with your own accounts | On by default; `--without identity` leaves it out |
-| One project or a modular monolith | `--structure` |
+| One project, a modular monolith, or multi-service | `--structure` |
 | A React web app | `--frontend react` |
 | Organisation screens in that web app | `--with tenancy`, together with `--frontend react` |
 

@@ -29,7 +29,9 @@ Scaffold a new built-in folder with `osfx make:module <Name> --framework`, which
   "options": { "type": "object" },
   "rules": [],
   "skills": ["osfx-identity"],
-  "docs": "authentication.md"
+  "docs": [
+    { "file": "authentication.md", "section": "guide", "order": 10 }
+  ]
 }
 ```
 
@@ -83,7 +85,7 @@ A module plugs into Osfx through these public types:
 | Pipeline hooks | `IOsfxPipelineHook`, `IOsfxPipelinePart` | Before/after every feature; middleware for tool calls |
 | Ownership | `IOwnershipResolver`, `.OwnedBy(...)` | Same owner id for HTTP, tools and rules |
 | Tenant resolver | `IRequestTenant` | Same tenant lookup before `TenantScope` is set |
-| Shared DbContext | `OsfxDbContext`, `UseOsfxEntities()` | Per-module contexts with the same scoping, applied at model finalization |
+| Shared DbContext | `OsfxDbContext`, `UseOsfxEntities()` | Per-module contexts with the same scoping, applied at model finalization. Override `Schema` for a non-default schema (OSFX040 in a module project) |
 | Options | `AddOsfxOptions<T>` / `IModuleServices.AddOptions` | Bind `Osfx:{section}`, validate, fail at startup |
 | Templates and skills | `IOsfxTemplateRegistry`, `IOsfxSkillRegistry` | Modules contribute `make:*` templates and agent skills |
 
@@ -91,7 +93,7 @@ A module plugs into Osfx through these public types:
 
 For contract batteries (`files`, `cache`, `mail`, `broadcasting`, `ai`, `search`, `mcp`), `osfx add` only adds the package and AppHost pieces. Typed batteries (`AddOsfx*<TDb>`) still get their `Program.cs` lines until the generator can pass the app’s types.
 
-App modular-monolith projects still use `[assembly: FeatureAssembly]` for endpoint mapping; that is separate from this package contract.
+App modular-monolith projects use the same `IOsfxModule` contract. The generator writes `[assembly: OsfxAppModule]` and the API’s `AddAppModules()` / `UseAppModules()`. Endpoint mapping still uses `[assembly: FeatureAssembly]`.
 
 ## Rules
 

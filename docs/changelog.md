@@ -38,6 +38,63 @@ public sealed class NoteAssistant : OsfxAgentDefinition
 
 No agent reads conversations stored before the upgrade. `osfx make:agent` no longer accepts `--access anyone`.
 
+## 0.8.4-preview (2026-12-28)
+
+**Check when upgrading**
+
+- Replace each OsfxAgent endpoint with an OsfxAgentDefinition class registered with AddOsfxAgent, then add a migration; earlier agent conversations are no longer read.
+- .NET SDK 11.0.101, MailKit 5.2.1, and Aspire EF hosting previews 17.0.2-preview.1.26615.6.
+
+**Added**
+
+- Frontends can import runtime helpers, call and typed error codes from "client".
+- Modular apps wire referenced app modules with generated AddAppModules() and UseAppModules(); osfx make:module no longer edits Program.cs.
+- Module OsfxDbContext types must set a schema (OSFX040), and osfx check compares pending model changes in parallel without rebuilding.
+- A modular API build fails with OSFX006 or OSFX007 when referenced modules share an endpoint name or a method and route.
+- Routes helpers are grouped by feature as Routes.<Feature>.<Endpoint>, and unique names still work as Routes.<Endpoint>.
+- osfx new --structure multi-service and osfx make:service so one solution can host several API and worker services.
+- osfx check --module and --service limit build, pending migrations and tests to one module or host and its project references.
+- Register more than one model by name with AddOsfxAi(name, connectionName) or AddOsfxAiProvider, each with the same token budget, logging and traces as the default.
+- OsfxTools.AsAIFunction in Osfx.Agents turns a [Tool] endpoint into a Microsoft.Extensions.AI AIFunction, wrapped in ApprovalRequiredAIFunction when it needs approval.
+- AddOsfxMcpClient in Osfx.Mcp gives your app another MCP server's tools as AI functions, with allow and deny lists and approval required for tools not marked read-only.
+- Osfx.Mcp.Contracts lets a library take an MCP client's tools through IOsfxMcpTools without serving /mcp in your app.
+- builder.AddOsfxAgents() and app.MapOsfxAgents() are generated and register and map every OsfxAgentDefinition, including those in app modules.
+- rules OSFX041 to OSFX044 reject an agent tool that isn't a [Tool], unapproved external MCP tools, an exposed agent without a signed-in user and cyclic subagents.
+- The new Osfx.Agents.Testing package scripts a model and asserts an agent's tool calls, approval requests and reply.
+- Osfx agents can load skills, compact long conversations and use other agents as tools with UseSkills, UseCompaction and UseSubagent.
+- An AI overview guide explains the three agent surfaces, how to customize them, and when to use a workflow or an agent.
+- osfx upgrade names the files that still use the removed OsfxAgent and AgentRunner types and links the migration steps.
+
+**Changed**
+
+- Messaging now runs on Wolverine 7.4.3. Workflow apps need a migration for the saga LastModified and CompletedAt columns.
+- Module docs placement for the site and osfx-cli sync
+- The benchmarks page is temporarily hidden on osfx.dev until new agent eval results are published.
+- The Osfx and Osfx.Cli package descriptions now name coding agents, .NET 11 and Aspire, and package tags add coding-agents, dotnet and csharp.
+- Agents are Microsoft Agent Framework agents you define in an OsfxAgentDefinition class, with access to its options and middleware.
+- osfx make:agent calls the generated AddOsfxAgents and MapOsfxAgents, and osfx map and make commands now see agent routes.
+- The MCP server and client have their own guide at osfx.dev/docs/guide/mcp, and osfx add mcp points to it.
+- The in-app agent docs are now three pages, for agents, agent skills and agent evaluations, and the old URL redirects.
+- The osfx agent skills for AI, agents, MCP, Agent Auth, workflows and search teach the v0.8 APIs.
+
+**Fixed**
+
+- osfx map --project now indexes the named app even when the repo also contains unrelated module projects.
+- osfx map from a nested module or API folder now indexes that modular app.
+- Upgrading Osfx no longer regenerates an older app's client on every build just because client/index.ts is missing.
+- osfx add inserts battery lines at the end of ConfigureServices and MapEndpoints without relying on a trailing return.
+- osfx check --project on one module rebuilds sibling DbContexts instead of failing when they were not built.
+- Editing a method body no longer regenerates endpoint mappings and Routes.
+- Grouped Routes helpers compile when a feature is named Routes, when suffixed group names collide, and when an ungrouped endpoint is named Root.
+- multi-service hosts now pass osfx check, keep a per-service database, and attach module migrations to the chosen API.
+- make:service rejects names that would redeclare catalogDb or catalogMigrations, and make:module --service writes that host's database connection name.
+- osfx check no longer fails with OSFX037 when a multi-service test project references a module.
+- Scoped osfx check --module and --service now select test projects by the resolved project name, so a sibling with the same short name is left out.
+- osfx check --module and --service now run a test project only when every app project it references stays in that slice, so a shared app test project no longer builds sibling modules.
+- OSFX042 no longer rejects a block-bodied RequireApproval predicate that returns true inside an if or switch.
+- WaitForMessages waits up to two minutes instead of 30 seconds, so tests no longer time out on a busy machine while Wolverine compiles handlers.
+- Messaging integration tests no longer cancel after 30 seconds on a busy runner while handlers are still finishing.
+
 ## 0.7.2-preview (2026-12-26)
 
 **Check when upgrading**

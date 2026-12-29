@@ -50,9 +50,9 @@ osfx client
 osfx check
 ```
 
-`osfx add web` writes the same `web/` and `client/` as `osfx new --frontend react`. It uses the same templates, where your [`.osfx/templates`](../reference/cli.md) files win. It serves the web app with the API through the AppHost, in either style. The screens follow the batteries the app has: organisation pages with `tenancy`, password reset with `mail`.
+`osfx add web` writes the same `web/` and `client/` as `osfx new --frontend react`. It uses the same templates, where your [`.osfx/templates`](../reference/cli.md) files win. It serves the web app with the API through the AppHost, in either style. The screens follow the batteries the app has: sign-in and account security with `identity`, organisation pages with `tenancy`, password reset with `mail`.
 
-It needs identity and an Aspire AppHost that still has the lines `osfx new` wrote for the API (with its health check). The build writes the OpenAPI document the client comes from, so upgrade an app on an older Osfx first. It changes nothing when there is already a `web/` folder, or when it can’t make the change safely.
+It needs an Aspire AppHost that still has the lines `osfx new` wrote for the API (with its health check). Without `identity`, the scaffold has no sign-in pages; add your own auth before you call protected endpoints. The build writes the OpenAPI document the client comes from, so upgrade an app on an older Osfx first. It changes nothing when there is already a `web/` folder, or when it can’t make the change safely.
 
 ## What you get
 

@@ -90,7 +90,7 @@ Use these when an agent or an MCP client is refused.
 | Keycloak: `Offline tokens not allowed for the user or client` | Give the user the realm’s `default-roles-<realm>` role |
 | `503` from Agent Auth | Set `Osfx:AgentAuth:ApprovalUrl`, and in production `Issuer` |
 | `403 agent_passkey_required` | Approving a change takes a passkey: set `Osfx:Identity:PasskeyDomain` and have the user add one |
-| `503 ai_unavailable` | No [model](guide/ai.md#where-the-model-runs) is configured. Under `aspire run`, install the `foundry` command |
+| `503 ai_unavailable` | No [model](guide/ai.md#where-the-model-runs) is configured. Under `aspire run`, install Foundry Local (`osfx add ai` offers to install the `foundry` command, or see the [CLI install guide](https://learn.microsoft.com/azure/ai-foundry/foundry-local/how-to/how-to-use-foundry-local-cli)) |
 
 ## Aspire
 

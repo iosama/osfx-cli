@@ -90,10 +90,12 @@ The model depends on how you run the app:
 
 | When | Model |
 |---|---|
-| `aspire run` | `Qwen2505b` (about 0.5 GB) on your machine, through [Foundry Local](https://learn.microsoft.com/azure/foundry-local/). Install the [`foundry` command](https://learn.microsoft.com/azure/foundry-local/how-to/how-to-use-foundry-local-cli) first. The first run downloads the model |
+| `aspire run` | `Qwen2505b` (about 0.5 GB) on your machine, through [Foundry Local](https://learn.microsoft.com/azure/foundry-local/). `osfx new --with ai` and `osfx add ai` offer to install the [`foundry` command](https://learn.microsoft.com/azure/foundry-local/how-to/how-to-use-foundry-local-cli) when it is missing. The first run downloads the model |
 | Deploying | `gpt-5-mini` in Microsoft Foundry, created in your Azure subscription and called with the app’s identity, no key |
 
 Without Foundry Local, the app still starts. Calls to the model fail until you install it.
+
+In a terminal, `osfx add ai` (and choosing **ai** when you run `osfx new`) explains that it will install Foundry Local and asks before it runs `winget`, Homebrew, or the official Linux tarball installer. Piped commands, CI, and agents skip that install unless you set `OSFX_INSTALL_FOUNDRY=1`; set `OSFX_INSTALL_FOUNDRY=0` to opt out. You can still install or update Foundry Local yourself any time.
 
 ### A Foundry Local service you already run
 

@@ -530,7 +530,7 @@ const { data, error, response } = await authLogin({ body: { email, password } })
 
 `/api`, cookie credentials (`include`) and the tenant header are set once, in `client/runtime.ts` and `client/client.ts`. Pages import runtime helpers, `call` and error codes from `client`, and SDK functions from `client/gen`.
 
-After you change an endpoint, build (`dotnet build`, `osfx check` or `aspire run`): the build writes `openapi.json` and, when it changed, regenerates the client. Commit both with the change. On a new clone, run `osfx client` once to install the client’s packages; until then the build writes the document and says the client wasn’t regenerated.
+After you change an endpoint, build (`dotnet build`, `osfx check` or `aspire run`): the build updates `client/openapi.json` (or `osfx.json`’s `client.document`). Run `osfx client` to regenerate the typed client (`client/gen`, runtime, error codes) and commit those files with the API change. `osfx check` with `client/` installed still enforces a fresh client in CI. On a new clone, run `osfx client` once to install packages. Optional: `"client".generateOnBuild": true` or `-p:OsfxClientGenerate=true` runs `pnpm` during build. Multiple API documents (`AddOpenApi("v2")`, …) pair with `"openApi".documentName` in `osfx.json`.
 
 To fail CI on a client that was committed stale, install its packages, build, and compare:
 

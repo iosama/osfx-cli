@@ -38,6 +38,24 @@ public sealed class NoteAssistant : OsfxAgentDefinition
 
 No agent reads conversations stored before the upgrade. `osfx make:agent` no longer accepts `--access anyone`.
 
+## 0.8.12-preview (2026-12-30)
+
+**Added**
+
+- osfx offers to install the Foundry Local CLI when you add the ai battery, with a non-interactive opt-in via OSFX_INSTALL_FOUNDRY.
+
+**Changed**
+
+- dotnet build updates client/openapi.json only; regenerate TypeScript with osfx client or osfx check. osfx.json openApi.documentName picks which ASP.NET document to copy.
+
+**Fixed**
+
+- Projects without the identity battery get a web app that type-checks, and osfx add web works on them too.
+- osfx new and osfx add ai no longer fail when Foundry Local is not installed, and osfx add web without identity no longer writes identity-only settings.
+- Modular monolith and migration builds no longer crash with MSB0001 under Aspire coordinated build.
+- React scaffolds with tenancy but no identity pass osfx check again, and the operator console keeps meQuery in shared auth.
+- The Osfx NuGet package ships Osfx.ProjectConfig.dll beside Osfx.BuildTasks.dll so MSBuild tasks load under Aspire.
+
 ## 0.8.4-preview (2026-12-28)
 
 **Check when upgrading**

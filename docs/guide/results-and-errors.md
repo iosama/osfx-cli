@@ -189,7 +189,7 @@ Keys have these limits:
 
 ## The OpenAPI contract
 
-`dotnet build` writes the OpenAPI document to the API’s `obj/openapi.json`, and to `client/openapi.json` in an app with a [typed client](frontend.md#the-typed-client). It uses [Microsoft.Extensions.ApiDescription.Server](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#generate-openapi-documents-at-build-time), which runs `Program.cs` in Development with no server and no background services.
+`dotnet build` writes the OpenAPI document to the API’s `obj/` tree and copies it to the [typed client](frontend.md#the-typed-client) folder (default `client/openapi.json`). Regenerating TypeScript is `osfx client` or CI (`osfx check` / `OsfxClientRequired`); a plain build does not run Node unless `osfx.json` sets `"client".generateOnBuild` or you pass `OsfxClientGenerate=true`. It uses [Microsoft.Extensions.ApiDescription.Server](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#generate-openapi-documents-at-build-time), which runs `Program.cs` in Development with no server and no background services. `osfx.json` `"openApi".documentName` selects among `AddOpenApi` documents (v1, v2, …).
 
 There might be no database or queue during that run, so put startup work that needs one behind `if (!OsfxBuildTime.IsWritingOpenApi)`. To copy the document somewhere else, set `<OsfxOpenApiFile>path</OsfxOpenApiFile>`. To turn it off, set `<OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>`.
 

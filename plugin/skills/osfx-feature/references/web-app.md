@@ -20,7 +20,7 @@ React, TypeScript, Vite+ (`vp`), shadcn/ui on Base UI and Tailwind, TanStack Rou
 ## The client is generated, never edited
 
 - `client/openapi.json` is the API's own document. `client/gen/` (Hey API: SDK functions like `authLogin`, types like `AuthLoginData`), `client/error-codes.ts`, `client/runtime.ts`, `client/client.ts` and `client/index.ts` come from it. The pages of batteries an app may not have (API keys, agents) call through `call` from `client`, so the app builds either way. Import runtime helpers from `client`; SDK functions from `client/gen`.
-- **After changing an endpoint, build** (`osfx check` does): the build writes `openapi.json` and regenerates `client/`. Commit the changed files. `osfx client` once on a new clone, to install the client's packages.
+- **After changing an endpoint, build** (`osfx check` does): the build updates `client/openapi.json`. Run **`osfx client`** to regenerate `client/` and commit. `osfx check` with `client/` installed still requires a fresh client in CI. `osfx client` once on a new clone to install packages.
 - The build runs `Program.cs` without a database: startup work that needs one goes behind `if (!OsfxBuildTime.IsWritingOpenApi)`.
 - Call the SDK, not `fetch`: `const { data, error, response } = await authLogin({ body })`. `/api`, cookie credentials and the tenant header are set once in `client/runtime.ts` and `client/client.ts` from the document's `x-osfx-*` extensions.
 

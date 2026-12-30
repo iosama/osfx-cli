@@ -264,7 +264,7 @@ osfx check: tests failed (11 passed, 1 failed)
 
 ### Frontend type check
 
-The build regenerates the [typed client](../guide/frontend.md#the-typed-client). The command then type-checks `client/` (or `osfx.json`’s `"client".outDir`), `web/` and `operator/` with `tsc --noEmit`. An API change that breaks the frontend fails the check with TypeScript’s errors.
+When `client/` has `node_modules`, the check builds with `OsfxClientRequired` so the [typed client](../guide/frontend.md#the-typed-client) is regenerated and must match the API. It then type-checks `client/` (or `osfx.json`’s `"client".outDir`), `web/` and `operator/` with `tsc --noEmit`. An API change that breaks the frontend fails the check with TypeScript’s errors.
 
 A `web/` or `operator/` that type-checks then runs its own `pnpm run check` (format and lint). An app with none of these folders skips this step.
 
@@ -303,8 +303,11 @@ The command lists `osfx.json` rule severities, `.osfx/templates/*` and `.osfx/sk
 The `osfx.json` file at the repo root holds project settings:
 
 - `"rules"`: maps an `OSFX` or [rule pack](analyzers.md#rule-packs) ID to `error`, `warning`, `suggestion` or `none`
-- `"client".outDir`: the typed client folder (default `client`)
+- `"client"`: `outDir` (default `client`), `document` (file name in that folder, default `openapi.json`), and `generateOnBuild` (`true` runs `pnpm run generate` on `dotnet build` when the document changed)
+- `"openApi"`: `documentName` (ASP.NET document, e.g. `v1` or `v2`; matches `AddOpenApi("…")`) and `buildFileName` (MSBuild `--file-name`, default `openapi`)
 - `"skills"`: the [companion skills](../guide/agents.md#companion-skills) the app installed, with their pins
+
+OpenAPI **spec** version (3.0, 3.1, 3.2) is configured in app code on `AddOpenApi` or via `OpenApiGenerateDocumentsOptions` in the `.csproj`; Osfx copies whichever build file those settings produce.
 
 A bad file fails the check with a clear line. Rule severities also apply on a plain `dotnet build`. Template and skill files under `.osfx/` override the embedded copies that `make:*`, `osfx new` and `osfx skills` use.
 
@@ -441,7 +444,7 @@ In an app with a web app, `osfx client` builds the API, which writes `client/ope
 
 The command installs `client/`, `web/` and `operator/` when `node_modules` is missing. It needs Node 22.18+ and pnpm. See [the web app](../guide/frontend.md).
 
-Once `client/` is installed, every `dotnet build` of the API keeps it current. You need this command only the first time and for a new clone. `--project <the API's .csproj>` or `--service <Name>` names the API when there is more than one web project.
+`dotnet build` writes the OpenAPI document to `client/` (or `osfx.json`’s `client.document`). It does not run `pnpm` unless you set `"client".generateOnBuild`, pass `-p:OsfxClientGenerate=true`, or run `osfx check` / CI with the client installed (`OsfxClientRequired`). Use `osfx client` after API changes (and once per new clone) to regenerate the typed client. `--project <the API's .csproj>` or `--service <Name>` names the API when there is more than one web project.
 
 ## `osfx map`
 
